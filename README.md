@@ -34,7 +34,8 @@
 
    7. Scheduling the runs creating Eventbridge target the step function for every 30mins a run:
       <img width="1204" height="498" alt="image" src="https://github.com/user-attachments/assets/dfb3a052-da55-4663-b5d5-ba51c888bf88" />
-      
+   8. Add cloudwatch to each lambda:
+      <img width="572" height="242" alt="image" src="https://github.com/user-attachments/assets/982e2fe9-d3db-4ac9-b96e-8bd19338be78" />
 - Processed Zone
    1. create python (lambda) transform data to fact and dim data
    2. save the data to S3 buckets:
