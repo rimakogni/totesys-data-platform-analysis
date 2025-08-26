@@ -36,8 +36,15 @@
       <img width="1204" height="498" alt="image" src="https://github.com/user-attachments/assets/dfb3a052-da55-4663-b5d5-ba51c888bf88" />
       
 - Processed Zone
+   1. create python (lambda) transform data to fact and dim data
+   2. save the data to S3 buckets:
+      
+      <img width="176" height="422" alt="image" src="https://github.com/user-attachments/assets/9ed461f5-30e3-44fd-8722-77c8691251b0" />
+      
+- Warehouse
+   1. load processed data from processed zone
+   2. create or update tables in the "Aurora and RDS"
    
-
      
 ## Sprint 1:
  
