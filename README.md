@@ -13,7 +13,7 @@
             - last_updated_timestamp: <datetime marker>
             - last_updated_id: <id marker>
             e.g. <img width="1017" height="502" alt="image" src="https://github.com/user-attachments/assets/ea10f6c9-0f31-4b9a-a4cf-e17874b288a1" />
-       - merge tables (fact & dim tables)
+       - just simply ingesting table infor (fact & dim tables)
        - load latest/newest and last updated data
        - create and return **dataframe** for the merged updated/new data
        - also return file name: <sales_from_<marker>_to_<marker>_updated_<datetime>.csv/parquet>
@@ -25,7 +25,14 @@
        OR
       
       <img width="764" height="382" alt="image" src="https://github.com/user-attachments/assets/7b4036fc-d91d-4aca-96e6-b2f08cf65899" />
-   7. Scheduling the runs creating Eventbridge target the step function for every 12hours a run:
+
+      OR
+
+      Use 1 lambda and iterate the load for each table and save to corresponding S3 bucket folder
+      <img width="579" height="328" alt="image" src="https://github.com/user-attachments/assets/3ef25ccf-539d-4183-9818-ccc559140656" />
+      <img width="554" height="263" alt="image" src="https://github.com/user-attachments/assets/755aaccc-6c88-4ea1-ba78-fc9debd9430e" />
+
+   7. Scheduling the runs creating Eventbridge target the step function for every 30mins a run:
       <img width="1204" height="498" alt="image" src="https://github.com/user-attachments/assets/dfb3a052-da55-4663-b5d5-ba51c888bf88" />
       
 - Processed Zone
