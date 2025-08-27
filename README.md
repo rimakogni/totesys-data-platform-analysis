@@ -28,6 +28,52 @@
              - last_updated: UTC
              - latest_created_at: UTC
              - latest_sales_order_id (payment_id or purchase_order_id): INT
+             - calling marker:
+                 ```python
+                    import boto3
+                    from datetime import datetime
+                    
+                    dynamodb = boto3.resource('dynamodb')
+                    table = dynamodb.Table('etl_marker_tracking') # table name created in DynamoDB
+                    
+                    def get_marker(table_name): # depends on Loading
+                        response = table.get_item(Key={'table_name': table_name})
+                        return response.get('Item')
+                    
+                    def update_marker(table_name, last_marker, status, total_length, latest_created_at, latest_sales_order_id):
+                        now = datetime.utcnow().isoformat()
+                        table.put_item(Item={
+                            'table_name': table_name,
+                            'last_marker': last_marker,
+                            'last_run_status': status,
+                            'total_length': total_length,
+                            'last_updated': now,
+                            'latest_created_at': latest_created_at,
+                            'latest_sales_order_id': latest_sales_order_id
+                        })
+               ```
+               
+              - to get marker:
+               
+                ```python
+                       marker = get_marker('sales_orders')
+                       last_marker = marker.get('last_marker') if marker else None
+                ```
+              - to upddate marker:
+                ```python
+                      update_marker(
+                                   'sales_orders',
+                                   last_marker=new_marker_time,
+                                   status=True,
+                                   total_length=len(records),
+                                   latest_created_at=new_latest_created_at,
+                                   latest_sales_order_id=new_latest_id
+                               )
+                ```
+              - to query database table:
+                ```sql
+                    SELECT * FROM sales_orders WHERE created_at > last_marker ORDER BY created_at ASC;
+                ```
        - data naming rules:
           - <img width="758" height="102" alt="image" src="https://github.com/user-attachments/assets/b14f1cfd-a65a-427e-b0dd-edee26f13459" />
    4. Use terraform to create lambdas
