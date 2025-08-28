@@ -1,14 +1,19 @@
+import os
+import json
+from datetime import datetime, timezone
+import boto3
+
 from common.db import fetch_all
+from common.marker import Marker  # Narker class
 
-TABLES = [
-  "counterparty","currency","department","design","staff","sales_order",
-  "address","payment","purchase_order","payment_type","transaction"
-]
+def handler(event, context):
+    # smoke test: prove we can reach DB
+    rows = fetch_all("SELECT current_database() AS db, current_user AS usr")
+    return {"ok": True, "db_check": rows}
 
-def load_table(name, watermark=None):
-    sql = f"SELECT * FROM {name}"
-    params = None
-    if watermark:
-        sql += " WHERE last_updated > %s"
-        params = (watermark,)
-    return fetch_all(sql, params)  # -> list[dict]
+# NEXT STEP:
+    # Ingest Lambda
+
+    # Flesh out handler to loop TABLES, push results to S3 (use your upload_s3.py), and return counts.
+
+    # Add basic try/except + print() logs. 

@@ -1,33 +1,31 @@
-# Makefile (replace completely)
+make requirements:
+	pip install -r requirements
 
-DIST := dist
-DEPS := src/.deps
+make venv:
+	python -m venv venv && source venv/bin/activate && export PYTHONPATH=$(pwd)
 
-.PHONY: build clean tfinit tfplan tfapply
+#-------------------------
 
-build: clean
-	python -m pip install --upgrade pip
-	python -m pip install -r requirements-lambda.txt -t $(DEPS)
-	mkdir -p $(DIST)
+TF_DIR=terraform
 
-	# ingest.zip
-	cd $(DEPS) && zip -r ../../$(DIST)/ingest.zip .
-	cd src && zip -ur ../$(DIST)/ingest.zip common ingest_lambda
+init:
+	terraform -chdir=$(TF_DIR) init
 
-	# transform.zip
-	cd $(DEPS) && zip -r ../../$(DIST)/transform.zip .
-	cd src && zip -ur ../$(DIST)/transform.zip common transform_lambda
+plan:
+	terraform -chdir=$(TF_DIR) plan
 
-clean:
-	rm -rf $(DIST)
-	rm -rf $(DEPS)/*
-	find src -name "__pycache__" -type d -prune -exec rm -rf {} \;
+apply:
+	terraform -chdir=$(TF_DIR) apply -auto-approve
 
-tfinit:
-	cd terraform && terraform init
+terraform:
+	terraform -chdir=$(TF_DIR) init && terraform -chdir=$(TF_DIR) plan && terraform -chdir=$(TF_DIR) apply -auto-approve
 
-tfplan:
-	cd terraform && terraform plan
+#-------------------------
 
-tfapply:
-	cd terraform && terraform apply -auto-approve
+make build layer:
+	mkdir -p dist
+	mkdir -p python
+	pip install -r terraform/requirements-lambda.txt -t python
+	zip -r dist/dependencies.zip python
+	rm -rf python
+
