@@ -1,6 +1,14 @@
 from common.db import fetch_all
 
-def handler(event, context):
-    # smoke test: prove we can reach DB
-    rows = fetch_all("SELECT current_database() AS db, current_user AS usr")
-    return {"ok": True, "db_check": rows}
+TABLES = [
+  "counterparty","currency","department","design","staff","sales_order",
+  "address","payment","purchase_order","payment_type","transaction"
+]
+
+def load_table(name, watermark=None):
+    sql = f"SELECT * FROM {name}"
+    params = None
+    if watermark:
+        sql += " WHERE last_updated > %s"
+        params = (watermark,)
+    return fetch_all(sql, params)  # -> list[dict]
