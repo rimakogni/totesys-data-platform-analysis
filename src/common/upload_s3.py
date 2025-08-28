@@ -37,7 +37,7 @@ def upload_file(df: pd.DataFrame, now_datetime: str, table_name: str, bucket_nam
                 Body = csv_buffer.getvalue()
         )
         logging.info(f"File uploaded successfully: s3://{bucket_name}/{file_name}")
+        return file_name
     except ClientError as e:
         logging.error(e)
-        return False
-    return True
+        return None
