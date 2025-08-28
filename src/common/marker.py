@@ -35,8 +35,10 @@ class Marker:
             if len(df) > 0:
                 self.marker['last_run_status'] = True
                 self.marker['total_length'] =  int(self.marker['total_length']) + len(df)
-                self.marker['latest_created_at'] = max(df['created_at']).strftime("%Y-%m-%d %H:%M:%S")
-                self.marker['latest_updated'] = max(df['last_updated']).strftime("%Y-%m-%d %H:%M:%S")
+                max_dt = max(df['created_at'])
+                self.marker['latest_created_at'] = max_dt.strftime("%Y-%m-%d %H:%M:%S") + f".{max_dt.microsecond:06d}"
+                max_dt = max(df['last_updated'])
+                self.marker['latest_updated'] = max_dt.strftime("%Y-%m-%d %H:%M:%S") + f".{max_dt.microsecond:06d}"
                 self.marker['latest_id'] = max(df[primary_key].astype(int))
                 self.update_marker()
                 logging.info(f"the marker: {self.table_name} has been updated to: {self.marker['latest_created_at']} with last id: {self.marker['latest_id']} and last updated entry at: {self.marker['latest_created_at']}, where the total datalength = {self.marker['total_length']}")
