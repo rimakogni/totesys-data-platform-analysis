@@ -45,12 +45,13 @@ class Marker:
         except Exception as e:
             logging.error(e)
 
-    def update_marker(self):
+    def update_marker(self, datetime_now = None):
         try:
-            now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+            if not datetime_now:
+              datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             self.marker_table.put_item(Item={
                                             'table_name': self.table_name,
-                                            'last_marker': str(now),
+                                            'last_marker': str(datetime_now),
                                             'last_run_status': self.marker['last_run_status'],
                                             'total_length': self.marker['total_length'],
                                             'latest_updated': str(self.marker['latest_updated']),
