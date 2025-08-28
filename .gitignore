@@ -18,3 +18,7 @@ venv/
 *.tfstate*
 .env*
 infor.txt
+dist/
+src/.deps/
+venv/
+**/__pycache__/
