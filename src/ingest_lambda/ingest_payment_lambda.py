@@ -1,6 +1,10 @@
 import logging
+from datetime import datetime, timezone
+import pandas as pd
 from src.common.marker import Marker
 from src.common.db import get_pg_conn
+from src.common.upload_s3 import upload_file
+
 
 logging.basicConfig(level=logging.INFO, 
                     format='%(asctime)s - %(levelname)s - %(message)s'
@@ -41,9 +45,11 @@ def bulid_query(table_name :str, intake_marker) -> str:
 
 def lambda_handler(event, context):
     # connect database
-    table_name = 'payment'
     conn = get_pg_conn()
     logger.info(f"connection has establisehd to external database successfully")
+
+    # given table name
+    table_name = 'payment'
 
     # connect marker
     dynamodb_name = 'etl_marker_tracking'
@@ -56,13 +62,22 @@ def lambda_handler(event, context):
     query = bulid_query(table_name, intake_marker)    
     
     # load table
+    df = pd.DataFrame()
     if query:
         pass
 
     # upload to S3
-
+    bucket_name = "totesys-raw"
+    if len(df) > 0:
+        datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        s3_filename = upload_file(df, str(datetime_now), table_name, bucket_name)
+    else:
+        s3_filename = None
+        datetime_now = None
 
     # update marker
+    if s3_filename:
+        mk.update_marker_item_values(df, 'payment_id', datetime_now)
 
     # return so process lambda could run
     # lambda will return dict:
@@ -74,4 +89,13 @@ def lambda_handler(event, context):
     #    data_length: INT
     #    }
     # }
-    return None
+    returned_result = {
+        table_name: {
+            "table_name": table_name,
+            "new_data": True if s3_filename else False,
+            "file_name": s3_filename,
+            "updated_data_length": len(df),
+            "insert_datetime": datetime_now
+       }
+    }
+    return returned_result

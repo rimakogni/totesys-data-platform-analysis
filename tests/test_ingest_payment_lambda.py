@@ -5,6 +5,7 @@ from src.ingest_lambda.ingest_payment_lambda import *
 from src.common.db import get_pg_conn
 from src.common.marker import Marker
 import pandas as pd
+from pandas.testing import assert_frame_equal
 
 # mock fake connection
 @pytest.fixture
@@ -79,28 +80,28 @@ def test_lambda_handler_use_query_load_data(set_db_secret_name, mock_marker, cap
     with caplog.at_level(logging.INFO):
         conn = get_pg_conn()
         cur = conn.cursor()
-        query= "select * from payment ORDER BY payment_id ASC limit 20"
+        query= "select * from payment ORDER BY payment_id ASC limit 10"
         cur.execute(query, ())
-        data_20rows = list(cur.fetchall())
+        data_rows = list(cur.fetchall())
         cols = [d[0] for d in cur.description]
-        df_20rows = pd.DataFrame(data=data_20rows, columns=cols)
+        df_rows = pd.DataFrame(data=data_rows, columns=cols)
         print(f"query: {query}")
-        print(f"cur top 20 rows: \n{df_20rows} \n")
+        print(f"cur top 20 rows: \n{df_rows} \n")
         table_name = 'payment'
         intake_marker = mock_marker.return_value.get_marker_items()
 
-        # print(f"\nlatest_created_at: >{intake_marker['latest_created_at']}")
-        # print(df_20rows[df_20rows['created_at']>intake_marker['latest_created_at']])
+        print(f"\n filtering oringal data using dataframe filters:")
+        print(f"latest_created_at: >{intake_marker['latest_created_at']} OR latest_updated: >{intake_marker['latest_updated']} OR payment_id: >{intake_marker['latest_id']}")
 
-        # print(f"\nlatest_updated: >{intake_marker['latest_updated']}")
-        # print(df_20rows[df_20rows['last_updated']>intake_marker['latest_updated']])
+        filtered_df_original = df_rows[(df_rows['created_at']>intake_marker['latest_created_at']) | (df_rows['last_updated']>intake_marker['latest_updated']) | (df_rows['payment_id']>
+        intake_marker['latest_id'])].copy()
 
-        # print(f"\nlatest_created_at: >{intake_marker['latest_created_at']} payment_id: >{intake_marker['latest_id']}")
-        # print(df_20rows[df_20rows['payment_id']>intake_marker['latest_id']])
-
-        print(f"\nlatest_created_at: >{intake_marker['latest_created_at']} OR latest_updated: >{intake_marker['latest_updated']} OR payment_id: >{intake_marker['latest_id']}")
-        print(df_20rows[(df_20rows['created_at']>intake_marker['latest_created_at']) | (df_20rows['last_updated']>intake_marker['latest_updated']) | (df_20rows['payment_id']>intake_marker['latest_id'])])
+        filtered_df_original = filtered_df_original.reset_index(drop=True)[:3]
+        print(filtered_df_original)
         print(f"intake_marker: {intake_marker}")
+
+        # act
+        # apply query to filter the data should be appended
         query = bulid_query(table_name, intake_marker)
         query = query + " limit 3"
         cur.execute(query, ())
@@ -110,6 +111,7 @@ def test_lambda_handler_use_query_load_data(set_db_secret_name, mock_marker, cap
         print(f"query: {query} \n")
         print(f"cur data: \n{df_filtered}")
         assert len(data) > 0
+        assert_frame_equal(df_filtered, filtered_df_original)
 
 # def test_lambda_handler_for_upload_data_to_s3_bucket():
 #     bucket_name = "totesys-ingest-test-only"
