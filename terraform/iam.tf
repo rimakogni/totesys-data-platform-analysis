@@ -31,7 +31,7 @@ resource "aws_iam_role_policy_attachment" "transform_logs" {
 }
 
 
-# Allow Lambdas to read the one secret ARN you passed in via var.db_secret_arn
+# Allow Lambdas to read the one secret ARN we passed in via var.db_secret_arn [in vars.tf]
 data "aws_iam_policy_document" "secrets_read" {
   statement {
     actions   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
