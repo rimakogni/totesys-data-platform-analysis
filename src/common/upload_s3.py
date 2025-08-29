@@ -34,7 +34,7 @@ def upload_file(df: pd.DataFrame, now_datetime: str, table_name: str, bucket_nam
         s3_client.put_object(
                 Bucket = bucket_name, 
                 Key = file_name, 
-                Body = csv_buffer.getvalue()
+                Body = csv_buffer.getvalue().encode("utf-8")
         )
         logging.info(f"File uploaded successfully: s3://{bucket_name}/{file_name}")
         return file_name
