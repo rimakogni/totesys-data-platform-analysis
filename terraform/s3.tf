@@ -82,16 +82,17 @@ resource "aws_s3_bucket_lifecycle_configuration" "ingest" {
     id     = "transition-old-versions"
     status = "Enabled"
 
+    # apply to ALL objects
+    filter {}
+
     noncurrent_version_transition {
       noncurrent_days = 30
       storage_class   = "STANDARD_IA"
     }
-
     noncurrent_version_transition {
       noncurrent_days = 90
       storage_class   = "GLACIER"
     }
-
     noncurrent_version_expiration {
       noncurrent_days = 365
     }
@@ -105,21 +106,23 @@ resource "aws_s3_bucket_lifecycle_configuration" "processed" {
     id     = "transition-old-versions"
     status = "Enabled"
 
+    # apply to ALL objects
+    filter {}
+
     noncurrent_version_transition {
       noncurrent_days = 30
       storage_class   = "STANDARD_IA"
     }
-
     noncurrent_version_transition {
       noncurrent_days = 90
       storage_class   = "GLACIER"
     }
-
     noncurrent_version_expiration {
       noncurrent_days = 365
     }
   }
 }
+
 
 # Allow S3 to invoke the transform Lambda
 resource "aws_lambda_permission" "allow_s3_invoke_transform" {

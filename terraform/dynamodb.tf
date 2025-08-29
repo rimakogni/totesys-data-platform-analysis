@@ -29,16 +29,15 @@ locals {
 # Create initial rows in DynamoDB
 resource "aws_dynamodb_table_item" "etl_marker_tracking_rows" {
   for_each = toset(local.tables)
-
   table_name = var.marker_table_name
   hash_key   = "table_name"
   item = jsonencode({
-    table_name       = each.key
-    last_marker      = ""
-    last_run_status  = ""
-    total_length     = 0
-    latest_updated   = ""
-    latest_created_at = ""
-    latest_id        = 0
+    table_name        = { S    = each.key }
+    last_marker       = { S    = "" }
+    last_run_status   = { BOOL = false }
+    total_length      = { N    = "0" }
+    latest_updated    = { S    = "" }
+    latest_created_at = { S    = "" }
+    latest_id         = { N    = "0" }
   })
 }
