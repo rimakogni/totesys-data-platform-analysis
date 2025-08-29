@@ -30,7 +30,7 @@ class Marker:
     def get_marker_items(self):
         return self.marker.copy()
 
-    def update_marker_item_values(self, df :pd.DataFrame, primary_key: str):
+    def update_marker_item_values(self, df :pd.DataFrame, primary_key: str, datetime_now = None):
         try:
             if len(df) > 0:
                 self.marker['last_run_status'] = True
@@ -40,17 +40,18 @@ class Marker:
                 max_dt = max(df['last_updated'])
                 self.marker['latest_updated'] = max_dt.strftime("%Y-%m-%d %H:%M:%S") + f".{max_dt.microsecond:06d}"
                 self.marker['latest_id'] = max(df[primary_key].astype(int))
-                self.update_marker()
+                self.update_marker(datetime_now)
                 logging.info(f"the marker: {self.table_name} has been updated to: {self.marker['latest_created_at']} with last id: {self.marker['latest_id']} and last updated entry at: {self.marker['latest_created_at']}, where the total datalength = {self.marker['total_length']}")
         except Exception as e:
             logging.error(e)
 
-    def update_marker(self):
+    def update_marker(self, datetime_now = None):
         try:
-            now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+            if not datetime_now:
+              datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             self.marker_table.put_item(Item={
                                             'table_name': self.table_name,
-                                            'last_marker': str(now),
+                                            'last_marker': str(datetime_now),
                                             'last_run_status': self.marker['last_run_status'],
                                             'total_length': self.marker['total_length'],
                                             'latest_updated': str(self.marker['latest_updated']),

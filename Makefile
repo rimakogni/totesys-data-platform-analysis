@@ -2,8 +2,8 @@ make requirements:
 	pip install -r requirements
 
 make venv:
-	python -m venv venv && source venv/bin/activate && export PYTHONPATH=$(pwd)
-
+	python -m venv venv 
+	
 #-------------------------
 
 TF_DIR=terraform
@@ -19,13 +19,3 @@ apply:
 
 terraform:
 	terraform -chdir=$(TF_DIR) init && terraform -chdir=$(TF_DIR) plan && terraform -chdir=$(TF_DIR) apply -auto-approve
-
-#-------------------------
-
-make build layer:
-	mkdir -p dist
-	mkdir -p python
-	pip install -r terraform/requirements-lambda.txt -t python
-	zip -r dist/dependencies.zip python
-	rm -rf python
-
