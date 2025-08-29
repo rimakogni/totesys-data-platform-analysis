@@ -1,11 +1,15 @@
 import pytest
 from unittest.mock import patch, MagicMock
-import json
-from src.ingest_lambda.ingest_payment_lambda import *
+import pandas as pd
+import logging
+from io import StringIO
+from pandas.testing import assert_frame_equal
+from datetime import datetime, timezone
+from src.ingest_lambda.ingest_payment_lambda import lambda_handler
 from src.common.db import get_pg_conn
 from src.common.marker import Marker
-import pandas as pd
-from pandas.testing import assert_frame_equal
+from src.common.load_data import build_query
+from src.common.upload_s3 import upload_file
 
 # mock fake connection
 @pytest.fixture
@@ -27,7 +31,7 @@ def set_db_secret_name(monkeypatch):
 def mock_marker():
     with patch("src.ingest_lambda.ingest_payment_lambda.Marker") as mock_marker_cls:
         mock_marker_instance = MagicMock()
-        mock_marker_instance.get_marker_items.return_value = {
+        mock_marker_instance.marker = {
             'table_name': "payment",
             'last_marker': '2024-08-27 13:56:14',
             'last_run_status': True,
@@ -36,8 +40,16 @@ def mock_marker():
             'latest_created_at': '2022-11-03 14:20:52.188000',
             "latest_id": 3
         }
+        mock_marker_instance.get_marker_items.return_value = mock_marker_instance.marker
         mock_marker_cls.return_value = mock_marker_instance
         yield mock_marker_cls
+
+@pytest.fixture
+def mock_s3_client():
+    with patch("src.common.upload_s3.boto3.client") as mock_client:
+        s3_mock = MagicMock()
+        mock_client.return_value = s3_mock
+        yield s3_mock
 
 def test_lambda_load_conn(set_db_secret_name, caplog):
     with caplog.at_level(logging.INFO):
@@ -67,18 +79,19 @@ def test_lambda_load_marker(mock_pg_conn, caplog):
 def test_lambda_handler_generating_query(caplog):
     # arrange
     table_name = 'payment'
+    primary_key = 'payment_id'
     dynamodb_name = 'etl_marker_tracking'
     mk = Marker(dynamodb_name, table_name)
     intake_marker = mk.get_marker_items()
     with caplog.at_level(logging.INFO):
-        query = bulid_query(table_name, intake_marker)
+        query = build_query(table_name, intake_marker, primary_key)
         print(f"query: {query}")
         assert isinstance(query, str)
-        assert "extraction query build successfully" in caplog.text
+        assert "Extraction query built successfully" in caplog.text
 
 def test_lambda_handler_use_query_load_data(set_db_secret_name, mock_marker, caplog):
     with caplog.at_level(logging.INFO):
-        conn = get_pg_conn()
+        conn = get_pg_conn() # **NOTE** you need the connection to actual database
         cur = conn.cursor()
         query= "select * from payment ORDER BY payment_id ASC limit 10"
         cur.execute(query, ())
@@ -88,6 +101,7 @@ def test_lambda_handler_use_query_load_data(set_db_secret_name, mock_marker, cap
         print(f"query: {query}")
         print(f"cur top 20 rows: \n{df_rows} \n")
         table_name = 'payment'
+        primary_key = 'payment_id'
         intake_marker = mock_marker.return_value.get_marker_items()
 
         print(f"\n filtering oringal data using dataframe filters:")
@@ -102,7 +116,7 @@ def test_lambda_handler_use_query_load_data(set_db_secret_name, mock_marker, cap
 
         # act
         # apply query to filter the data should be appended
-        query = bulid_query(table_name, intake_marker)
+        query = build_query(table_name, intake_marker, primary_key)
         query = query + " limit 3"
         cur.execute(query, ())
         print(f"cur cols title: {cols} \n")
@@ -113,5 +127,90 @@ def test_lambda_handler_use_query_load_data(set_db_secret_name, mock_marker, cap
         assert len(data) > 0
         assert_frame_equal(df_filtered, filtered_df_original)
 
-# def test_lambda_handler_for_upload_data_to_s3_bucket():
-#     bucket_name = "totesys-ingest-test-only"
+def test_lambda_handle_for_load_table_data(set_db_secret_name, mock_marker, caplog):
+    table_name = 'payment'
+    primary_key = 'payment_id'
+    with caplog.at_level(logging.INFO):
+        conn = get_pg_conn() # **NOTE** you need the connection to actual database
+        intake_marker = mock_marker.return_value.get_marker_items()
+        query = build_query(table_name, intake_marker, primary_key)    
+        df = pd.read_sql_query(query, conn)
+        print(f"type: {type(df)}")
+        print(f"\n{df[:3]}")
+        assert len(df) > 0
+
+def test_lambda_handler_for_upload_data_to_s3_bucket(set_db_secret_name, mock_marker, mock_s3_client, caplog):
+    bucket_name = "totesys-ingest-test-only"
+    table_name = 'payment'
+    primary_key = 'payment_id'
+    with caplog.at_level(logging.INFO):
+        conn = get_pg_conn() # **NOTE** you need the connection to actual database
+        intake_marker = mock_marker.return_value.get_marker_items()
+        query = build_query(table_name, intake_marker, primary_key)    
+        df = pd.read_sql_query(query, conn)
+        datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        s3_filename = upload_file(df, str(datetime_now), table_name, bucket_name)
+        print(f"s3_filename: {s3_filename}")
+
+        call_args = mock_s3_client.put_object.call_args[1]
+        
+        uploaded_body = call_args["Body"]
+        print(f"call_args body: {type(uploaded_body)}")
+        csv_data = uploaded_body.decode("utf-8")
+        df_uploaded = pd.read_csv(StringIO(csv_data))
+        print(df_uploaded[:3])
+        assert s3_filename is not None
+        assert call_args["Bucket"] == bucket_name
+        assert table_name in call_args["Key"]
+        
+        assert "payment_id" in csv_data
+        assert "amount" in csv_data
+
+def test_lambda_handler_update_marker(set_db_secret_name, mock_pg_conn,  mock_s3_client, caplog): 
+    table_name = 'payment'
+    primary_key = 'payment_id'
+    dynamodb_name = 'etl_marker_tracking'
+    
+    with caplog.at_level(logging.INFO):
+        mk = Marker(dynamodb_name, table_name)
+        # Simulate DataFrame
+        df = pd.DataFrame(
+            {
+                "payment_id": [1, 4, 5],
+                "created_at": [
+                    '2022-11-03 14:20:52.186',
+                    '2022-11-03 14:20:52.187',
+                    '2022-11-03 14:20:52.187'
+                ],
+                "last_updated": [
+                    '2022-11-07 07:55:11.885',
+                    '2022-11-07 07:55:11.885',
+                    '2022-11-03 14:20:52.187'
+                ]
+            }
+        )
+        mock_marker = {
+            'table_name': "payment",
+            'last_marker': '2024-08-27 13:56:14',
+            'last_run_status': True,
+            'total_length': 3,
+            'latest_updated': '2022-11-03 14:20:52.187000',
+            'latest_created_at': '2022-11-03 14:20:52.188000',
+            "latest_id": 3
+        }
+        datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+        
+        mk.marker = mock_marker
+        print(f"beginning mock marker:\n{mk.get_marker_items()}")
+        mk.update_marker_item_values(df, primary_key, datetime_now)
+        latest_id = int(df["payment_id"].max())
+        latest_created_at = pd.to_datetime(df["created_at"].max()).strftime("%Y-%m-%d %H:%M:%S.%f")
+        latest_updated = pd.to_datetime(df["last_updated"].max()).strftime("%Y-%m-%d %H:%M:%S.%f")
+
+        # Assert marker updates
+        new_marker = mk.get_marker_items()
+        print(new_marker)
+        assert new_marker['latest_id'] == latest_id
+        assert new_marker['latest_created_at'] == latest_created_at
+        assert new_marker['latest_updated'] == latest_updated
+
