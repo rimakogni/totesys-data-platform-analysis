@@ -1,11 +1,13 @@
 resource "aws_lambda_function" "ingest_lambda" {
   function_name = "ingest-lambda"
-  handler       = "ingest_lambda.app.lambda_handler"
+  handler       = "src.ingest_lambda.app.lambda_handler"
   runtime       = "python3.13"
   role          = aws_iam_role.lambda_exec_role.arn
 
   s3_bucket = aws_s3_bucket.lambda_bucket.id
   s3_key    = aws_s3_object.ingest_lambda_zip.key
+
+  source_code_hash = filebase64sha256("${path.module}/ingest_lambda_package.zip")
 
   environment {
     variables = {
