@@ -41,3 +41,9 @@ fi
 
 rm -rf $TEMP_LAYER_DIR
 echo "=== Done ==="
+
+# to run the bash file
+# 1st provide permission
+# chmod +x terraform_ingest/ingest_lambda_lib.sh
+# cd terraform_ingest
+# ./ingest_lambda_lib.sh
