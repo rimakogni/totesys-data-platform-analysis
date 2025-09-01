@@ -15,3 +15,10 @@ variable "db_secret_arn" {
   default     = "/totesys/prod/db"
   description = "Secrets Manager ARN for Postgres creds"
 }
+
+# Pandas layer variable
+variable "pandas_layer_arn" {
+  description = "Optional ARN of AWS SDK for pandas layer (region-specific)"
+  type        = string
+  default     = "arn:aws:lambda:eu-west-2:336392948345:layer:AWSSDKPandas-Python312:18"
+}
