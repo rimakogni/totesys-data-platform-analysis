@@ -1,4 +1,3 @@
-from common.db import fetch_all
 from common.secrets import get_db_creds
 import pg8000
 
@@ -12,7 +11,3 @@ def get_pg_conn():
         database=c["database"],
     )
 
-def handler(event, context):
-    # smoke test: prove we can reach DB
-    rows = fetch_all("SELECT current_database() AS db, current_user AS usr")
-    return {"ok": True, "db_check": rows}
