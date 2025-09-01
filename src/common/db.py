@@ -1,4 +1,4 @@
-from common.secrets import get_db_creds
+from src.common.secrets import get_db_creds
 import pg8000
 
 def get_pg_conn():
