@@ -12,7 +12,7 @@ variable "ingest_bucket_name" {
 
 variable "db_secret_arn" {
   type        = string
-  default     = "/totesys/prod/db"
+  default     = "/totesys/prod/db"  # add this secret to secret manager manually in advance before run
   description = "Secrets Manager ARN for Postgres creds"
 }
 
