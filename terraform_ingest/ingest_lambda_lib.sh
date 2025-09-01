@@ -1,7 +1,6 @@
 #!/bin/bash
 set -e
 
-# Paths
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"  # One level up from terraform_ingest
 LAMBDA_FUNCTION_ZIP="ingest_lambda_package.zip"
 LAYER_ZIP="lambda_layer.zip"
@@ -10,7 +9,7 @@ REQUIREMENTS_FILE="$PROJECT_ROOT/requirements.txt"
 TEMP_LAYER_DIR="python"
 
 echo "=== Packaging Lambda Function ==="
-rm -f $LAMBDA_FUNCTION_ZIP
+rm -f $LAMBDA_FUNCTION_ZIP # remove old zip file
 
 if [ -d "$SRC_DIR" ]; then
     # Include the src folder itself in the zip
@@ -22,8 +21,8 @@ else
 fi
 
 echo "=== Packaging Lambda Layer ==="
-rm -rf $TEMP_LAYER_DIR $LAYER_ZIP
-mkdir -p $TEMP_LAYER_DIR
+rm -rf $TEMP_LAYER_DIR $LAYER_ZIP # remove old zip file
+mkdir -p $TEMP_LAYER_DIR # create temp dir
 
 if [ -f "$REQUIREMENTS_FILE" ]; then
     echo "Installing Python dependencies from $REQUIREMENTS_FILE"
@@ -39,7 +38,7 @@ else
     echo "Warning: No dependencies installed, $LAYER_ZIP will be empty"
 fi
 
-rm -rf $TEMP_LAYER_DIR
+rm -rf $TEMP_LAYER_DIR # remove temp dir
 echo "=== Done ==="
 
 # to run the bash file
