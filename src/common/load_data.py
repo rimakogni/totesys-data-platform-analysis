@@ -53,7 +53,7 @@ def update_watermark(table, latest_id, latest_created_at, latest_updated):
 
 
 def append_condition(query: str, condition: str) -> str:
-    return query + (" WHERE " if "WHERE" not in query else " AND ") + condition
+    return query + (" WHERE " if "WHERE" not in query else " OR ") + condition
 
 def build_query(table_name: str, intake_marker: dict, primary_key: str) -> str:
     try:
