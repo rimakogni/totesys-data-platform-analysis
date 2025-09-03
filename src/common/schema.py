@@ -124,8 +124,9 @@ class schema_design:
     dim_design = {}
     dim_currency = {'func': {'currency_name': 'get_currency_name'}}
     dim_staff = {'dependency_tables': {'department': 'department_id'}}
-    dim_counterparty = {'dependency_tables': {'address': 'address_id'}, 
-                        'col_names': 
+    dim_counterparty = {'col_names': {'address_id':'legal_address_id'},
+                        'dependency_tables': {'address': 'address_id'}, 
+                        'col_names1': 
                               {'counterparty_legal_address_line_1': 'address_line_1', 
                                 'counterparty_legal_address_line_2': 'address_line_2',
                                 'counterparty_legal_district': 'district',
