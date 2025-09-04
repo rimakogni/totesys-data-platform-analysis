@@ -1,6 +1,10 @@
 import pandas as pd
 import logging
+from datetime import date, time
+from src.common.utils import *
 from src.common.schema import Tables, schema_design, dim_date
+from src.common.split import split_datetime
+
 
 logging.basicConfig(level=logging.INFO, 
                     format='%(asctime)s - %(levelname)s - %(message)s'
@@ -16,7 +20,9 @@ class Transform:
         self.ingest_tables = [k for k in Tables.__dict__.keys() if not k.startswith("__")]
         self.schema_design = schema_design
         self.transform_tb = self.get_transform_table()
-        self.dependecy_tb = self.get_schema_dependencies()
+        self.dependency_tb = self.get_schema_dependencies()
+        self.date_df = pd.Series()
+        self.__output_df = self.transform()
 
     def get_table_design(self):
         return self.ingest_tables.copy()
@@ -31,8 +37,8 @@ class Transform:
 
     def get_schema_dependencies(self):
         try:
-            self.dependecy_tb = getattr(self.schema_design, list(self.transform_tb.keys())[0])
-            return self.dependecy_tb.copy()
+            self.dependency_tb = getattr(self.schema_design, list(self.transform_tb.keys())[0])
+            return self.dependency_tb.copy()
         except Exception as e:
             logger.info(e)
             return None
@@ -52,8 +58,9 @@ class Transform:
                     if 'last_updated' in dependent_df.columns:
                         dependent_df = dependent_df.drop(['last_updated'], axis=1)
                     df = df.merge(dependent_df, on = merge_key, how="left")
+                    logger.info(f"[INFOR] Table Merging successful: from '{self.table_name}' to '{table_nm}' by key: {merge_key}")
                     return df
-            logger.warning(f"[WARNING] Table Merging Error: from {self.table_name} to {table_nm} by key {merge_key}")
+            logger.warning(f"[WARNING] Table Merging Error: from '{self.table_name}' to '{table_nm}' by key: {merge_key}")
             default_name = f'{self.table_name}__default__'
             df[default_name] = ""
             for id, row in df.iterrows():
@@ -66,31 +73,69 @@ class Transform:
     def transform(self):
         output_df = pd.DataFrame()
         name = None
-        try:
-            if len(self.df_input) > 0:
-                name, class_content = self.get_table_design_contents()
-                annotations = next(iter(class_content)).__annotations__ # get the class items
-                if 'dependency_tables' in self.dependecy_tb.keys():
+        # try:
+        if len(self.df_input) > 0:
+            name, class_content = self.get_table_design_contents()
+            annotations = next(iter(class_content)).__annotations__ # get the class items
+            for key, content  in self.dependency_tb.items():
+                if 'dependency_tables' in key:
                     dependent_table = pd.DataFrame()
-                    merge_keys = self.dependecy_tb['dependency_tables']
+                    merge_keys = content
                     for table_name, foregin_key in merge_keys.items():
                         # require function to load depend table from s3 bucket
                         # *** dependent_table = <load depend table function> ***
                         self.df_input = self.merge_dataframe(dependent_table, table_name, foregin_key)
-                for header, field_type  in annotations.items(): # header: column name, field_type: data type
-                    if header in self.df_input.columns:
-                        output_df[header] = self.df_input[header].astype(field_type)
-                        # if data requires special format:
-                        if 'data_format' in self.dependecy_tb.keys():
-                            format_dict = self.dependecy_tb['data_format']
-                            output_df[header] = output_df[header].map(format_dict['unit_price'])
-                    elif f'{self.table_name}__default__'in self.df_input.columns:
-                        output_df[header] = self.df_input[f'{self.table_name}__default__']
+                elif 'datetime_keys' in key:
+                    datetime_keys = content
+                    for col_name, out_col_names in datetime_keys.items():
+                        _date, _time = split_datetime(self.df_input[col_name])
+                        self.df_input[out_col_names[0]] = _date
+                        self.df_input[out_col_names[1]] = _time
+                        self.date_df = pd.concat([self.date_df, _date])
+                elif 'col_names' in key:
+                    required_col_names = content
+                    for col, val in required_col_names.items():
+                        self.df_input = self.df_input.rename(columns={val: col})
+                elif 'func' in self.dependency_tb.keys():
+                    pass
+            # iterate class headers to provide output dataframe and correcting formats
+            for header, field_type  in annotations.items(): 
+                # header: column name, field_type: data type
+                if header in self.df_input.columns:
+                    if field_type == bool:
+                        output_df[header] = to_boolean(self.df_input[header])
+                    elif field_type not in [date, time]:
+                        type_map = {int: 'int64', float: 'float64', str: 'string'}
+                        #output_df[header] = self.df_input[header].astype(type_map.get(field_type, 'object'))
+                        if field_type is str:
+                            output_df[header] = self.df_input[header].astype(type_map.get(field_type, 'object'))
+                        else:
+                            output_df[header] = self.df_input[header].fillna(0).astype(type_map.get(field_type, 'object'))
+                    elif field_type == date:
+                        output_df[header] = pd.to_datetime(self.df_input[header]).dt.date
+                    elif field_type == time:
+                        output_df[header] = self.df_input[header].apply(lambda t: t.strftime('%H:%M:%S') if pd.notnull(t) else None)
                     else:
-                        output_df[header] = None
-                return output_df, name
-        except Exception as e:
-            logger.info(e)
-            return output_df, name
+                        output_df[header] = self.df_input[header]
+                    # if data requires special format:
+                    if 'data_format' in self.dependency_tb.keys():
+                        format_dict = self.dependency_tb['data_format']
+                        if header in  format_dict.keys():
+                            output_df[header] = output_df[header].map(format_dict[header])
+                elif f'{self.table_name}__default__'in self.df_input.columns:
+                    output_df[header] = self.df_input[f'{self.table_name}__default__']
+                else:
+                    output_df[header] = None
+        return output_df, name
+        # except Exception as e:
+        #         logger.info(e)
+        #         return output_df, name
+
+    def get_dates(self):
+        return self.date_df.copy()
+
+    def get_transform(self):
+        return self.__output_df
+        
 
     
