@@ -40,6 +40,6 @@ def test_upload_file(mock_boto_client, caplog):
         assert kwargs["Bucket"] == bucket_name
         assert kwargs["Key"].startswith(f"{table_name}/")
         assert ".csv" in kwargs["Key"]
-        assert "101" in kwargs["Body"]
+        assert 101 in kwargs["Body"]
         print(f"logging: {caplog.text}")
         assert "File uploaded successfully" in caplog.text
