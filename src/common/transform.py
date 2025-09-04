@@ -2,8 +2,9 @@ import pandas as pd
 import logging
 from datetime import date, time
 from src.common.utils import *
-from src.common.schema import Tables, schema_design, dim_date
+from src.common.schema import Tables, schema_design
 from src.common.split import split_datetime
+from src.common.trigger_functions import trigger_functions
 
 
 logging.basicConfig(level=logging.INFO, 
@@ -29,23 +30,35 @@ class Transform:
     
     def get_transform_table(self):
         try:
-            self.transform_tb = getattr(self.model, self.table_name)
-            return self.transform_tb.copy()
+            if hasattr(self.model, self.table_name):
+                self.transform_tb = getattr(self.model, self.table_name)
+                return self.transform_tb.copy()
+            else:
+                logging.warning(f"Table '{self.table_name}' not found in Tables.")
+                return None   
         except Exception as e:
-            logger.info(e)
+            logger.error(e)
             return None
 
     def get_schema_dependencies(self):
         try:
-            self.dependency_tb = getattr(self.schema_design, list(self.transform_tb.keys())[0])
-            return self.dependency_tb.copy()
+            if self.transform_tb:
+                self.dependency_tb = getattr(self.schema_design, list(self.transform_tb.keys())[0])
+                return self.dependency_tb.copy()
+            else:
+                self.dependency_tb = {}
+                return None
         except Exception as e:
-            logger.info(e)
+            logger.error(e)
             return None
         
     def get_table_design_contents(self):
-        table_name = list(self.transform_tb.keys())[0]
-        table_class = self.transform_tb.values()
+        if self.transform_tb:
+            table_name = list(self.transform_tb.keys())[0]
+            table_class = self.transform_tb.values()
+        else:
+            table_name = None
+            table_class = None
         return table_name, table_class
     
     def merge_dataframe(self, dependent_df :pd.DataFrame, table_nm :str, merge_key :str) -> pd.DataFrame:
@@ -67,7 +80,7 @@ class Transform:
                 df.loc[id, default_name] = f"{self.table_name}:{merge_key}={row[merge_key]}"
             return df
         except Exception as e:
-            logger.info(e)
+            logger.error(e)
             return self.df_input
     
     def transform(self):
@@ -75,10 +88,13 @@ class Transform:
         name = None
         try:
             name, class_content = self.get_table_design_contents()
+            if not class_content:
+                logger.warning(f"[WARNING] No transformation found for the table: '{self.table_name}'")
+                return output_df, name
             annotations = next(iter(class_content)).__annotations__ # get the class items
             output_df = pd.DataFrame(columns=list(annotations.keys()))
             if len(self.df_input) > 0:
-                print(f"annotations: {list(annotations.keys())}")
+                #print(f"annotations: {list(annotations.keys())}")
                 for key, content  in self.dependency_tb.items():
                     if 'dependency_tables' in key:
                         dependent_table = pd.DataFrame()
@@ -101,7 +117,11 @@ class Transform:
                             self.df_input = self.df_input.rename(columns={val: col})
                         logger.info(f"[INFOR] Table: {name} changing columns names Successful")
                     elif 'func' in self.dependency_tb.keys():
-                        pass
+                        for funcs in content:
+                            input_params = funcs['input_parameters']
+                            inputs = tuple([self.df_input[param] for param in input_params])
+                            triggered_output = trigger_functions(funcs['func_name'], inputs)
+                            self.df_input[funcs['output_parmaeters']] = triggered_output
                 # iterate class headers to provide output dataframe and correcting formats
                 for header, field_type in annotations.items(): 
                     # header: column name, field_type: data type
@@ -135,7 +155,7 @@ class Transform:
             logger.warning(f"[WARNING] Table: {name} has been generated with NO content")
             return output_df, name
         except Exception as e:
-                logger.info(e)
+                logger.error(e)
                 return output_df, name
 
     def get_dates(self):

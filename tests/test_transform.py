@@ -116,6 +116,16 @@ def mock_sample_dim_counterparty_df():
     df_add['last_updated'] = ['03/11/2022  14:20:50','03/11/2022  14:20:50','03/11/2022  14:20:50']
     return df_cp, df_add
 
+@pytest.fixture
+def mock_sample_dim_currency_df():
+    df = pd.DataFrame()
+    df['currency_id']	= [1,2,3]
+    df['currency_code']	= ['GBP','USD','EUR']
+    df['created_at']	= ['03/11/2022  14:20:50','03/11/2022  14:20:50','03/11/2022  14:20:50']
+    df['last_updated']  = ['03/11/2022  14:20:50','03/11/2022  14:20:50','03/11/2022  14:20:50']
+    return df
+
+
 def test_transform_return_model_fields():
     # arrange
     t = Transform('payment', pd.DataFrame())
@@ -286,3 +296,30 @@ def test_transform_output_dependent_table_and_diff_col_names(mock_sample_dim_cou
     # Assert
     assert not output_df.empty
     mock_merge.assert_called()
+
+def test_transform_for_triggering_additional_funcs(mock_sample_dim_currency_df):
+    currency = mock_sample_dim_currency_df
+    table_name = 'currency'
+
+    t = Transform(table_name, currency)
+    output_df, name = t.get_transform()
+
+    # Print out results
+    print(f"\nTable name: {name}")
+    print(f"Table columns: {output_df.columns}")
+    print(output_df)
+
+    # Assert
+    assert not output_df.empty
+
+def test_transform_if_table_not_in_shema(mock_sample_pdependency_df, caplog):
+    _, department = mock_sample_pdependency_df
+    table_name = 'department'
+    with caplog.at_level(logging.INFO):
+        t = Transform(table_name, department)
+        output_df, name = t.get_transform()
+        print(caplog.text)
+        # Assert
+        assert output_df.empty
+        assert name == None
+        assert 'No transformation found for the table' in caplog.text
