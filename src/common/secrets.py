@@ -2,6 +2,12 @@ import os, json, boto3
 from botocore.exceptions import ClientError
 import logging
 
+try:
+    from dotenv import load_dotenv  # local dev only
+    load_dotenv()
+except Exception:
+    pass
+
 logging.basicConfig(level=logging.INFO, 
                     format='%(asctime)s - %(levelname)s - %(message)s')
 
