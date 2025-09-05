@@ -25,13 +25,13 @@ def lambda_handler(event, context):
     INGEST_BUCKET_NAME = "totesys-raw-javi"         
     PROCESSED_BUCKET_NAME = "totesys-processed-javi" 
 
-    s3 = boto3.client("s3")
-
     ingest_bucket = os.getenv('INGEST_BUCKET', INGEST_BUCKET_NAME)
     process_bucket = os.getenv('PROCESSED_BUCKET',PROCESSED_BUCKET_NAME)
     logger.info(f"ingest_bucket = {ingest_bucket},process_bucket = {process_bucket}")
     result = {}
     
+    s3 = boto3.client("s3")
+
     # STEP 1: extract file names
     files = get_file_names(event)
     # STEP 2: initiate date series for storing date values 
