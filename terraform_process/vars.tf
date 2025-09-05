@@ -6,7 +6,7 @@ variable "process_bucket_name" {
 
 variable "ingest_bucket_name" {
   type        = string
-  default     = "totesys-raw-javi" # chage to your ingest bucket
+  default     = "totesys-raw" # chage to your ingest bucket
   description = "S3 bucket for ingest"
 }
 
