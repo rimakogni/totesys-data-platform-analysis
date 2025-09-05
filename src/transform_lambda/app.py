@@ -41,13 +41,17 @@ def lambda_handler(event, context):
     datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
     for table_name, file_name in files.items():
-        rd.file_name = file_name
-        df = rd.read_csv_from_s3()
-        tf = Transform(table_name,df,files,rd)
-        process_df, target_table_name = tf.get_transform()
-        _date = tf.get_dates()
-        date_series = pd.concat([date_series, _date])
-        target_file_name = upload_file(process_df, datetime_now,target_table_name, process_bucket)
+        target_file_name = None
+        process_df = pd.DataFrame()
+        target_table_name = None
+        if file_name:
+            rd.file_name = file_name
+            df = rd.read_csv_from_s3()
+            tf = Transform(table_name,df,files,rd)
+            process_df, target_table_name = tf.get_transform()
+            _date = tf.get_dates()
+            date_series = pd.concat([date_series, _date])
+            target_file_name = upload_file(process_df, datetime_now,target_table_name, process_bucket)
         result[target_table_name]={
                                     "table_name": target_table_name,
                                     "new_data": True if target_file_name else False,
@@ -55,10 +59,14 @@ def lambda_handler(event, context):
                                     "updated_data_length": len(process_df),
                                     "insert_datetime": datetime_now
                                   }
-        
-    dim_date = build_dim_date_from_series(date_series)
     target_table_name = "dim_date"
-    target_file_name = upload_file(dim_date, datetime_now,target_table_name, process_bucket)
+    if len(date_series) > 0:    
+        dim_date = build_dim_date_from_series(date_series)
+        target_file_name = upload_file(dim_date, datetime_now,target_table_name, process_bucket)
+    else:
+        dim_date = pd.DataFrame()
+        target_file_name = None
+    
     result[target_table_name]={
                                 "table_name": target_table_name,
                                 "new_data": True if target_file_name else False,
