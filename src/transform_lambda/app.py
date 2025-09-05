@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 import boto3
 import pandas as pd
 import os
@@ -6,13 +7,20 @@ from src.common.filter_dates import build_dim_date_from_series
 from src.common.read_s3 import Read_s3
 from src.common.transform import Transform
 from src.common.upload_parquet import upload_file
+
+logging.basicConfig(level=logging.INFO, 
+                    format='%(asctime)s - %(levelname)s - %(message)s'
+                    )
+
+logger = logging.getLogger(__name__)
+
 def get_file_names(event):
     files = {}
     for key, val in event.items():
         files[key] = val['file_name']
     return files
 
-def handler(event, context):
+def lambda_handler(event, context):
     
     INGEST_BUCKET_NAME = "totesys-raw-javi"         
     PROCESSED_BUCKET_NAME = "totesys-processed-javi" 
@@ -21,7 +29,9 @@ def handler(event, context):
 
     ingest_bucket = os.getenv('INGEST_BUCKET', INGEST_BUCKET_NAME)
     process_bucket = os.getenv('PROCESSED_BUCKET',PROCESSED_BUCKET_NAME)
+    logger.info(f"ingest_bucket = {ingest_bucket},process_bucket = {process_bucket}")
     result = {}
+    
     # STEP 1: extract file names
     files = get_file_names(event)
     # STEP 2: initiate date series for storing date values 

@@ -1,7 +1,7 @@
 # Lambda Layer for dependencies
 resource "aws_lambda_layer_version" "lambda_layer" {
   layer_name          = "lambda_layer"
-  compatible_runtimes = ["python3.12"]
+  compatible_runtimes = ["python3.13"]
   s3_bucket           = aws_s3_bucket.lambda_dependencies_bucket.id
   s3_key              = aws_s3_object.lambda_layer_zip.key
 }
@@ -10,7 +10,7 @@ resource "aws_lambda_layer_version" "lambda_layer" {
 resource "aws_lambda_function" "process_lambda" {
   function_name = "process_lambda"
   handler       = "src.transform_lambda.app.lambda_handler"
-  runtime       = "python3.12"
+  runtime       = "python3.13"
   role          = data.aws_iam_role.lambda_exec_role.arn
   timeout       = 60
   memory_size   = 512
@@ -20,8 +20,7 @@ resource "aws_lambda_function" "process_lambda" {
   # Attach layers: custom + optional Pandas layer
   layers = compact([
           aws_lambda_layer_version.lambda_layer.arn,
-          var.pandas_layer_arn,
-          var.pydantic_layer_arn
+          var.pandas_layer_arn
         ])
 
   environment {

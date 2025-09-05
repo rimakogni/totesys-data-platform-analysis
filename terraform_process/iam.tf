@@ -1,30 +1,3 @@
-# iam role for s3 bucket process
-# resource "aws_iam_policy" "lambda_s3_rw_policy" {
-#   name        = "lambda-s3-rw-policy"
-#   description = "Allow Lambda to read/write to S3 bucket totesys-process"
-
-#   policy = jsonencode({
-#     Version = "2012-10-17"
-#     Statement = [
-#       {
-#         Effect = "Allow"
-#         Action = [
-#           "s3:PutObject",
-#           "s3:GetObject",
-#           "s3:DeleteObject",
-#           "s3:ListBucket"
-#         ]
-#         Resource = [
-#           aws_s3_bucket.process_bucket.arn,
-#           "${aws_s3_bucket.process_bucket.arn}/*"
-#         ]
-#       }
-#     ]
-#   })
-# }
-data "aws_iam_policy" "lambda_s3_rw_policy" {
-  name = "lambda-s3-rw-policy"  # existing IAM policy
-}
 
 # IAM Role for Lambda
 # resource "aws_iam_role" "lambda_exec_role" {
@@ -46,6 +19,40 @@ data "aws_iam_policy" "lambda_s3_rw_policy" {
 data "aws_iam_role" "lambda_exec_role" {
   name = "lambda_exec_role"  # existing IAM role name
 }
+
+# iam role for s3 bucket process
+resource "aws_iam_policy" "lambda_s3_process_rw_policy" {
+  name        = "lambda-s3-process-rw-policy"
+  description = "Allow Lambda to read/write to S3 bucket process"
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          aws_s3_bucket.process_bucket.arn,
+          "${aws_s3_bucket.process_bucket.arn}/*"
+        ]
+      }
+    ]
+  })
+}
+# Attach to Lambda role
+resource "aws_iam_role_policy_attachment" "lambda_process_bucket_attach" {
+  role       = data.aws_iam_role.lambda_exec_role.name
+  policy_arn = aws_iam_policy.lambda_s3_process_rw_policy.arn
+}
+data "aws_iam_policy" "lambda_s3_rw_policy" {
+  name = "lambda-s3-rw-policy"  # existing IAM policy
+}
+
+
 
 # IAM Role for Step Function
 resource "aws_iam_role" "step_function_role" {
