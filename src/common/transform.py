@@ -5,6 +5,7 @@ from src.common.utils import *
 from src.common.schema import Tables, schema_design
 from src.common.split import split_datetime
 from src.common.trigger_functions import trigger_functions
+from src.common.read_s3 import Read_s3
 
 
 logging.basicConfig(level=logging.INFO, 
@@ -14,7 +15,7 @@ logging.basicConfig(level=logging.INFO,
 logger = logging.getLogger(__name__)
 
 class Transform:
-    def __init__(self, table_name :str, df :pd.DataFrame):
+    def __init__(self, table_name :str, df :pd.DataFrame,files :dict=None, read_s3 :object = None):
         self.df_input = df.copy()
         self.table_name = table_name
         self.model = Tables
@@ -24,6 +25,8 @@ class Transform:
         self.dependency_tb = self.get_schema_dependencies()
         self.date_df = pd.Series()
         self.__output_df = self.transform()
+        self.files = files
+        self.read_s3 = read_s3
 
     def get_table_design(self):
         return self.ingest_tables.copy()
@@ -102,6 +105,11 @@ class Transform:
                         for table_name, foregin_key in merge_keys.items():
                             # require function to load depend table from s3 bucket
                             # *** dependent_table = <load depend table function> ***
+                            if self.files and self.read_s3:
+                                file_name = self.files[table_name]
+                                self.read_s3.file_name = file_name
+                                dependent_table = self.read_s3.read_csv_from_s3()
+
                             self.df_input = self.merge_dataframe(dependent_table, table_name, foregin_key)
                     elif 'datetime_keys' in key:
                         datetime_keys = content
@@ -164,5 +172,5 @@ class Transform:
     def get_transform(self):
         return self.__output_df
         
-
+    
     

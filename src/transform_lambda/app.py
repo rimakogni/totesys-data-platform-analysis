@@ -1,6 +1,61 @@
-from common.db import fetch_all
+from datetime import datetime, timezone
+import boto3
+import pandas as pd
+import os
+from src.common.filter_dates import build_dim_date_from_series
+from src.common.read_s3 import Read_s3
+from src.common.transform import Transform
+from src.common.upload_parquet import upload_file
+def get_file_names(event):
+    files = {}
+    for key, val in event.items():
+        files[key] = val['file_name']
+    return files
 
 def handler(event, context):
-    # example transform needing a lookup
-    ref = fetch_all("SELECT id, name FROM some_ref_table LIMIT 10")
-    return {"ref_preview": ref}
+    
+    INGEST_BUCKET_NAME = "totesys-raw-javi"         
+    PROCESSED_BUCKET_NAME = "totesys-processed-javi" 
+
+    s3 = boto3.client("s3")
+
+    ingest_bucket = os.getenv('INGEST_BUCKET', INGEST_BUCKET_NAME)
+    process_bucket = os.getenv('PROCESSED_BUCKET',PROCESSED_BUCKET_NAME)
+    result = {}
+    # STEP 1: extract file names
+    files = get_file_names(event)
+    # STEP 2: initiate date series for storing date values 
+    date_series = pd.Series()
+    # STEP 3: load csv file from s3 bucket to dataframe
+    rd = Read_s3(ingest_bucket,'',s3)
+    datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    for table_name, file_name in files.items():
+        rd.file_name = file_name
+        df = rd.read_csv_from_s3()
+        tf = Transform(table_name,df,files,rd)
+        process_df, target_table_name = tf.get_transform()
+        _date = tf.get_dates()
+        date_series = pd.concat([date_series, _date])
+        target_file_name = upload_file(process_df, datetime_now,target_table_name, process_bucket)
+        result[target_table_name]={
+                                    "table_name": target_table_name,
+                                    "new_data": True if target_file_name else False,
+                                    "file_name": target_file_name,
+                                    "updated_data_length": len(process_df),
+                                    "insert_datetime": datetime_now
+                                  }
+        
+    dim_date = build_dim_date_from_series(date_series)
+    target_table_name = "dim_date"
+    target_file_name = upload_file(dim_date, datetime_now,target_table_name, process_bucket)
+    result[target_table_name]={
+                                "table_name": target_table_name,
+                                "new_data": True if target_file_name else False,
+                                "file_name": target_file_name,
+                                "updated_data_length": len(dim_date),
+                                "insert_datetime": datetime_now
+                                }
+    
+    return  result
+
