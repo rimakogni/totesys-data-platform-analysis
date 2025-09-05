@@ -8,10 +8,10 @@ resource "aws_lambda_layer_version" "lambda_layer" {
 
 # Lambda Function
 resource "aws_lambda_function" "process_lambda" {
-  function_name = "process-lambda"
-  handler       = "src.process_lambda.app.lambda_handler"
+  function_name = "process_lambda"
+  handler       = "src.transform_lambda.app.lambda_handler"
   runtime       = "python3.12"
-  role          = aws_iam_role.lambda_exec_role.arn
+  role          = data.aws_iam_role.lambda_exec_role.arn
   timeout       = 60
   memory_size   = 512
   s3_bucket     = aws_s3_bucket.lambda_bucket.id
@@ -31,8 +31,8 @@ resource "aws_lambda_function" "process_lambda" {
     }
   }
 
-  depends_on = [
-    aws_iam_role_policy_attachment.lambda_basic_execution,
-    aws_iam_role_policy_attachment.lambda_s3_rw_attach
-  ]
+#  depends_on = [
+#     aws_iam_role_policy_attachment.lambda_basic_execution,
+#     aws_iam_role_policy_attachment.lambda_s3_rw_attach
+#   ]
 }
