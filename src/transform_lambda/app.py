@@ -22,8 +22,8 @@ def get_file_names(event):
 
 def lambda_handler(event, context):
     
-    INGEST_BUCKET_NAME = "totesys-raw-javi"         
-    PROCESSED_BUCKET_NAME = "totesys-processed-javi" 
+    INGEST_BUCKET_NAME = "totesys-raw"         
+    PROCESSED_BUCKET_NAME = "totesys-processed" 
 
     ingest_bucket = os.getenv('INGEST_BUCKET', INGEST_BUCKET_NAME)
     process_bucket = os.getenv('PROCESSED_BUCKET',PROCESSED_BUCKET_NAME)
