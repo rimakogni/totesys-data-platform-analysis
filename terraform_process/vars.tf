@@ -17,6 +17,13 @@ variable "pandas_layer_arn" {
   default     = "arn:aws:lambda:eu-west-2:336392948345:layer:AWSSDKPandas-Python312:18"
 }
 
+# Pydantic layer variable
+variable "pydantic_layer_arn" {
+  description = "Optional ARN of AWS SDK for pydantic layer (region-specific)"
+  type        = string
+  default     = "arn:aws:lambda:eu-west-2:770693421928:layer:Klayers-p312-pydantic:1"
+}
+
 # ingest lambda arn
 data "aws_lambda_function" "ingest_lambda" {
   function_name = "ingest-lambda"

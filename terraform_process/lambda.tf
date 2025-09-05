@@ -20,7 +20,8 @@ resource "aws_lambda_function" "process_lambda" {
   # Attach layers: custom + optional Pandas layer
   layers = compact([
           aws_lambda_layer_version.lambda_layer.arn,
-          var.pandas_layer_arn
+          var.pandas_layer_arn,
+          var.pydantic_layer_arn
         ])
 
   environment {
