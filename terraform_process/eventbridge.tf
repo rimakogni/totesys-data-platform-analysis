@@ -13,13 +13,6 @@ resource "aws_cloudwatch_event_rule" "totesys_step_function_schedule" {
   state               = var.enable_step_function_schedule ? "ENABLED" : "DISABLED"
 }
 
-# EventBridge Rule - Runs every 30 minutes
-resource "aws_cloudwatch_event_rule" "totesys_step_function_schedule" {
-  name                = "totesys-step-function-every-30-mins"
-  description         = "Triggers totesys_step_function every 30 minutes"
-  schedule_expression = "rate(30 minutes)"
-  state               = var.enable_step_function_schedule ? "ENABLED" : "DISABLED"
-}
 
 # EventBridge Target - step function
 resource "aws_cloudwatch_event_target" "invoke_totesys_step_function" {

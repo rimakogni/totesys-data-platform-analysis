@@ -5,7 +5,7 @@ PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"  # One level up from terraform_
 LAMBDA_FUNCTION_ZIP="process_lambda_package.zip"
 LAYER_ZIP="lambda_layer.zip"
 SRC_DIR="$PROJECT_ROOT/src"
-REQUIREMENTS_FILE="$PROJECT_ROOT/requirements.txt"
+REQUIREMENTS_FILE="$PROJECT_ROOT/requirements-lambda.txt"
 TEMP_LAYER_DIR="python"
 
 echo "=== Packaging Lambda Function ==="
