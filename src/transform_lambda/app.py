@@ -3,17 +3,18 @@ import logging
 import boto3
 import pandas as pd
 import os
+from botocore.exceptions import ClientError
 from src.common.filter_dates import build_dim_date_from_series
 from src.common.read_s3 import Read_s3
 from src.common.transform import Transform
 from src.common.upload_parquet import upload_file
 from src.common.utils import get_process_table_name
 
-logging.basicConfig(level=logging.INFO, 
-                    format='%(asctime)s - %(levelname)s - %(message)s'
-                    )
-
-logger = logging.getLogger(__name__)
+logger = logging.getLogger()
+logger.setLevel(os.getenv("LOG_LEVEL", "INFO"))
+formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+for handler in logger.handlers:
+    handler.setFormatter(formatter)
 
 def get_file_names(event):
     files = {}
@@ -33,6 +34,14 @@ def lambda_handler(event, context):
     
     s3 = boto3.client("s3")
 
+    # Validate buckets exist
+    for bucket_name in [ingest_bucket, process_bucket]:
+        try:
+            s3.head_bucket(Bucket=bucket_name)
+        except ClientError as e:
+            logger.error(f"Bucket {bucket_name} does not exist or is not accessible: {str(e)}")
+            return {"error": f"Bucket {bucket_name} not found"}
+
     # STEP 1: extract file names
     files = get_file_names(event)
     # STEP 2: initiate date series for storing date values 
@@ -40,11 +49,12 @@ def lambda_handler(event, context):
     # STEP 3: load csv file from s3 bucket to dataframe
     rd = Read_s3(ingest_bucket,'',s3)
     datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-    target_table_name = None
+    
     for table_name, file_name in files.items():
         process_df = pd.DataFrame()
         target_table_name = get_process_table_name(table_name)
         target_file_name = None
+        
         if file_name:
             rd.file_name = file_name
             df = rd.read_csv_from_s3()
@@ -75,6 +85,6 @@ def lambda_handler(event, context):
                                 "updated_data_length": len(dim_date),
                                 "insert_datetime": datetime_now
                                 }
-    
+    logger.info("Processing completed successfully.")
     return  result
 
