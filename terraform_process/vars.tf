@@ -1,7 +1,7 @@
 variable "process_bucket_name" {
   type        = string
   default     = "totesys-process"
-  description = "S3 bucket for ingest"
+  description = "S3 bucket for process"
 }
 
 variable "ingest_bucket_name" {
