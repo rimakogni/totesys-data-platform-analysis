@@ -43,6 +43,6 @@ echo "=== Done ==="
 
 # to run the bash file
 # 1st provide permission
-# chmod +x terraform_ingest/ingest_lambda_lib.sh
-# cd terraform_ingest
-# ./ingest_lambda_lib.sh
+# chmod +x terraform_process/process_lambda_lib.sh
+# cd terraform_process
+# ./process_lambda_lib.sh
