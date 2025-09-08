@@ -28,6 +28,7 @@ resource "aws_lambda_function" "process_lambda" {
       STAGE          = "prod"
       INGEST_BUCKET = var.ingest_bucket_name
       PROCESS_BUCKET = var.process_bucket_name
+      LOG_LEVEL       = "INFO"
     }
   }
 
