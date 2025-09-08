@@ -34,3 +34,8 @@ def get_process_table_name(table_name):
     except Exception as e:
         logger.error(e)
         return None
+    
+def get_data_to_dict(db, query_results):
+    keys = [c['name'] for c in db.columns]
+    results = [dict(zip(keys, row)) for row in query_results]
+    return results
