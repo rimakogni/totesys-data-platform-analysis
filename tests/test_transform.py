@@ -323,3 +323,16 @@ def test_transform_if_table_not_in_shema(mock_sample_pdependency_df, caplog):
         assert output_df.empty
         assert name == None
         assert 'No transformation found for the table' in caplog.text
+
+from src.common.utils import get_process_table_name
+def test_get_target_table_name():
+    table_name = "counterparty"
+    output = get_process_table_name(table_name)
+    print(f"output: {output}, type: {type(output)}")
+    assert output == 'dim_counterparty'
+
+def test_get_target_none_table_name():
+    table_name = "department"
+    output = get_process_table_name(table_name)
+    print(f"output: {output}, type: {type(output)}")
+    assert output == 'department-None'

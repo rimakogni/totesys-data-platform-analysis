@@ -1,4 +1,12 @@
 import pandas as pd
+import logging
+from src.common.schema import Tables
+
+logging.basicConfig(level=logging.INFO, 
+                    format='%(asctime)s - %(levelname)s - %(message)s'
+                    )
+
+logger = logging.getLogger(__name__)
 
 def to_boolean(series):
     if pd.api.types.is_bool_dtype(series):
@@ -14,3 +22,15 @@ def to_boolean(series):
     else:
         # fallback: attempt conversion
         return series.astype('boolean')
+    
+def get_process_table_name(table_name):
+    try:
+        if hasattr(Tables, table_name):
+            transform_tb = list(getattr(Tables, table_name).keys())[0]
+            return transform_tb
+        else:
+            logging.warning(f"Table '{table_name}' not found in Tables.")
+            return f"{table_name}-None"   
+    except Exception as e:
+        logger.error(e)
+        return None

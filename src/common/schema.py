@@ -1,8 +1,8 @@
-from pydantic import BaseModel
+
 from typing import Optional
 from datetime import date, time
 
-class dim_date(BaseModel): # this is new table
+class dim_date(): # this is new table
     date_id: date
     year: int
     month: int
@@ -12,7 +12,7 @@ class dim_date(BaseModel): # this is new table
     month_name: str
     quarter: int
 
-class dim_staff(BaseModel):
+class dim_staff():
     staff_id: int
     first_name: str
     last_name: str
@@ -20,7 +20,7 @@ class dim_staff(BaseModel):
     location: str        # department: location
     email_address: str
 
-class dim_location(BaseModel):
+class dim_location():
     location_id: int
     address_line_1: str
     address_line_2: str
@@ -30,28 +30,28 @@ class dim_location(BaseModel):
     country: str
     phone: str
 
-class dim_design(BaseModel):
+class dim_design():
     design_id: int
     design_name: str
     file_location: str
     file_name: str
 
-class dim_currency(BaseModel):
+class dim_currency():
     currency_id: int
     currency_code: str
     currency_name: str # function to lookup code and giving name
 
-class dim_transaction(BaseModel):
+class dim_transaction():
     transaction_id: int
     transaction_type: str
     sales_order_id: int
     purchase_order_id: int
 
-class dim_payment_type(BaseModel):
+class dim_payment_type():
     payment_type_id: int
     payment_type_name: str
 
-class dim_counterparty(BaseModel):
+class dim_counterparty():
     counterparty_id: int
     counterparty_legal_name: str
     counterparty_legal_address_line_1: str # address: address_line_1 ==> address_id = xxxx
@@ -62,7 +62,7 @@ class dim_counterparty(BaseModel):
     counterparty_legal_country: str         # address: country
     counterparty_legal_phone_number: str    # address: phone
 
-class fact_purchase_order(BaseModel):
+class fact_purchase_order():
     purchase_record_id: Optional[int] = None
     purchase_order_id: int
     created_date: date
@@ -79,7 +79,7 @@ class fact_purchase_order(BaseModel):
     agreed_payment_date: date
     agreed_delivery_location_id: int
 
-class fact_payment(BaseModel):
+class fact_payment():
     payment_record_id: Optional[int] = None
     payment_id: int 
     created_date: date 
@@ -94,7 +94,7 @@ class fact_payment(BaseModel):
     paid: bool 
     payment_date: date 
 
-class fact_sales_order(BaseModel):
+class fact_sales_order():
     sales_record_id: Optional[int] = None
     sales_order_id: int 
     created_date: date 

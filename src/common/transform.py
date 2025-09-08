@@ -24,9 +24,9 @@ class Transform:
         self.transform_tb = self.get_transform_table()
         self.dependency_tb = self.get_schema_dependencies()
         self.date_df = pd.Series()
-        self.__output_df = self.transform()
         self.files = files
         self.read_s3 = read_s3
+        self.__output_df = self.transform()  
 
     def get_table_design(self):
         return self.ingest_tables.copy()
