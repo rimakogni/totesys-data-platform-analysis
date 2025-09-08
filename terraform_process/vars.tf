@@ -1,6 +1,6 @@
 variable "process_bucket_name" {
   type        = string
-  default     = "totesys-process"
+  default     = "totesys-process-zl"
   description = "S3 bucket for process"
 }
 

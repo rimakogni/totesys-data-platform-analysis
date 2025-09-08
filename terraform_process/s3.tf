@@ -8,7 +8,7 @@ resource "aws_s3_bucket" "process_bucket" {
 }
 
 resource "aws_s3_bucket" "lambda_bucket" {
-  bucket = "totesys-lambda-deployments-process-j"  # must be globally unique
+  bucket = "totesys-lambda-deployments-process"  # must be globally unique
 
   tags = {
     ProjectName = "totesys-data-platform-analysis"
@@ -17,7 +17,7 @@ resource "aws_s3_bucket" "lambda_bucket" {
 }
 
 resource "aws_s3_bucket" "lambda_dependencies_bucket" {
-  bucket = "totesys-lambda-deployment-dependencies-process-j"  # must be globally unique
+  bucket = "totesys-lambda-deployment-dependencies-process"  # must be globally unique
 
   tags = {
     ProjectName = "totesys-data-platform-analysis"

@@ -6,7 +6,7 @@ terraform {
     }
   }
   backend "s3" {
-    bucket = "totesys-data-platform-process-j" # create this bucket in advance
+    bucket = "totesys-data-platform-process" # create this bucket in advance
     key = "terraform.tfstate"
     region = "eu-west-2"
   }
