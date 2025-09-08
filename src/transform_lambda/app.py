@@ -7,6 +7,7 @@ from src.common.filter_dates import build_dim_date_from_series
 from src.common.read_s3 import Read_s3
 from src.common.transform import Transform
 from src.common.upload_parquet import upload_file
+from src.common.utils import get_process_table_name
 
 logging.basicConfig(level=logging.INFO, 
                     format='%(asctime)s - %(levelname)s - %(message)s'
@@ -26,7 +27,7 @@ def lambda_handler(event, context):
     PROCESSED_BUCKET_NAME = "totesys-processed" 
 
     ingest_bucket = os.getenv('INGEST_BUCKET', INGEST_BUCKET_NAME)
-    process_bucket = os.getenv('PROCESSED_BUCKET',PROCESSED_BUCKET_NAME)
+    process_bucket = os.getenv('PROCESS_BUCKET',PROCESSED_BUCKET_NAME)
     logger.info(f"ingest_bucket = {ingest_bucket},process_bucket = {process_bucket}")
     result = {}
     
@@ -39,11 +40,11 @@ def lambda_handler(event, context):
     # STEP 3: load csv file from s3 bucket to dataframe
     rd = Read_s3(ingest_bucket,'',s3)
     datetime_now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-
+    target_table_name = None
     for table_name, file_name in files.items():
-        target_file_name = None
         process_df = pd.DataFrame()
-        target_table_name = None
+        target_table_name = get_process_table_name(table_name)
+        target_file_name = None
         if file_name:
             rd.file_name = file_name
             df = rd.read_csv_from_s3()
