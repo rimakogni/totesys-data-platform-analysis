@@ -9,8 +9,10 @@ def build_dim_date_from_series(se: pd.Series, remove_dpulicates: bool = True) ->
       
     if remove_dpulicates:
         # merge multiple series together NaT
-        merged = pd.concat([pd.to_datetime(s, errors="coerce") for s in se], ignore_index=True)
-        dates = merged.dropna().drop_duplicates().sort_values()    
+        #merged = pd.concat([pd.to_datetime(s, errors="coerce") for s in se], ignore_index=True)
+        merged = pd.Series([pd.to_datetime(s, errors="coerce") for s in se])
+        dates = merged.dropna().drop_duplicates().sort_values() 
+        dates = dates.reset_index(drop=True)   
     else:
         dates = pd.Series([pd.to_datetime(s, errors="coerce") for s in se])
 
