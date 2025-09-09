@@ -1,15 +1,18 @@
 import pandas as pd
 
-def build_dim_date_from_series(*series: pd.Series) -> pd.DataFrame:
-    if not series:
+def build_dim_date_from_series(se: pd.Series, remove_dpulicates: bool = True) -> pd.DataFrame:
+    if len(se) < 1:
         return pd.DataFrame(columns=[
             "date_id","date","year","month","day",
             "day_of_week","day_name","month_name","quarter"
         ])
-
-    # merge multiple series together NaT
-    merged = pd.concat([pd.to_datetime(s, errors="coerce") for s in series], ignore_index=True)
-    dates = merged.dropna().drop_duplicates().sort_values()
+      
+    if remove_dpulicates:
+        # merge multiple series together NaT
+        merged = pd.concat([pd.to_datetime(s, errors="coerce") for s in se], ignore_index=True)
+        dates = merged.dropna().drop_duplicates().sort_values()    
+    else:
+        dates = pd.Series([pd.to_datetime(s, errors="coerce") for s in se])
 
     out = pd.DataFrame({
         "date_id": dates.dt.strftime("%Y%m%d").astype(int),  
