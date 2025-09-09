@@ -77,7 +77,15 @@ def create_table(table_name :str):
                         currency_id INT,
                         agreed_delivery_date DATE,
                         agreed_payment_date DATE,
-                        agreed_delivery_location_id INT
+                        agreed_delivery_location_id INT,
+                        FOREIGN KEY (created_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (last_updated_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (agreed_delivery_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (agreed_payment_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (staff_id) REFERENCES dim_staff(staff_id),
+                        FOREIGN KEY (counterparty_id) REFERENCES dim_counterparty(counterparty_id),
+                        FOREIGN KEY (agreed_delivery_location_id) REFERENCES dim_location(location_id)
                     );""",
                     "fact_payment": """CREATE TABLE IF NOT EXISTS fact_payment (
                         payment_record_id SERIAL PRIMARY KEY,
@@ -92,7 +100,15 @@ def create_table(table_name :str):
                         currency_id INT,
                         payment_type_id INT,
                         paid BOOLEAN,
-                        payment_date DATE
+                        payment_date DATE,
+                        FOREIGN KEY (created_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (last_updated_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (payment_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (transaction_id) REFERENCES dim_transaction(transaction_id),
+                        FOREIGN KEY (counterparty_id) REFERENCES dim_counterparty(counterparty_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (payment_type_id) REFERENCES dim_payment_type(payment_type_id)
                     );""",
                     "fact_sales_order": """CREATE TABLE IF NOT EXISTS fact_sales_order (
                         sales_record_id SERIAL PRIMARY KEY,
@@ -109,7 +125,16 @@ def create_table(table_name :str):
                         design_id INT,
                         agreed_payment_date DATE,
                         agreed_delivery_date DATE,
-                        agreed_delivery_location_id INT
+                        agreed_delivery_location_id INT,
+                        FOREIGN KEY (created_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (last_updated_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (agreed_delivery_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (agreed_payment_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (sales_staff_id) REFERENCES dim_staff(staff_id),
+                        FOREIGN KEY (counterparty_id) REFERENCES dim_counterparty(counterparty_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (design_id) REFERENCES dim_design(design_id)
                     );"""
                 }
     primary_keys = {
