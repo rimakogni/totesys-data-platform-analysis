@@ -6,6 +6,7 @@ from src.common.schema import Tables, schema_design
 from src.common.split import split_datetime
 from src.common.trigger_functions import trigger_functions
 from src.common.read_s3 import Read_s3
+from src.common.filter_dates import build_dim_date_from_series
 
 
 logging.basicConfig(level=logging.INFO, 
@@ -144,7 +145,11 @@ class Transform:
                             else:
                                 output_df[header] = self.df_input[header].fillna(0).astype(type_map.get(field_type, 'object'))
                         elif field_type == date:
-                            output_df[header] = pd.to_datetime(self.df_input[header]).dt.date
+                            #output_df[header] = pd.to_datetime(self.df_input[header]).dt.date
+                            pd_date = build_dim_date_from_series(self.df_input[header], False)
+                            output_df[header] = pd_date['date_id'].copy().astype(str)
+                            _date = pd_date['date'].copy()
+                            self.date_df = pd.concat([self.date_df, _date])
                         elif field_type == time:
                             output_df[header] = self.df_input[header].apply(lambda t: t.strftime('%H:%M:%S') if pd.notnull(t) else None)
                         else:
