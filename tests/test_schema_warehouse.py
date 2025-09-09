@@ -17,7 +17,15 @@ def test_return_table_infor():
                         currency_id INT,
                         payment_type_id INT,
                         paid BOOLEAN,
-                        payment_date DATE
+                        payment_date DATE,
+                        FOREIGN KEY (created_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (last_updated_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (payment_date) REFERENCES dim_date(date_id),
+                        FOREIGN KEY (transaction_id) REFERENCES dim_transaction(transaction_id),
+                        FOREIGN KEY (counterparty_id) REFERENCES dim_counterparty(counterparty_id),
+                        FOREIGN KEY (currency_id) REFERENCES dim_currency(currency_id),
+                        FOREIGN KEY (payment_type_id) REFERENCES dim_payment_type(payment_type_id)
                     );"""
     
     pk_name = list(table_infor['primary_key'].keys())[0]
