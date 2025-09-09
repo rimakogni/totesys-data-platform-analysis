@@ -118,7 +118,8 @@ class Transform:
                             _date, _time = split_datetime(self.df_input[col_name])
                             self.df_input[out_col_names[0]] = _date
                             self.df_input[out_col_names[1]] = _time
-                            self.date_df = pd.concat([self.date_df, _date])
+                            date_series = pd.concat([self.date_df, _date])
+                            self.date_df = date_series.reset_index(drop=True)
                         logger.info(f"[INFOR] Table: {name} splitting datetime to date and time Successful")
                     elif 'col_names' in key:
                         required_col_names = content
@@ -149,7 +150,8 @@ class Transform:
                             pd_date = build_dim_date_from_series(self.df_input[header], False)
                             output_df[header] = pd_date['date_id'].copy().astype(str)
                             _date = pd_date['date'].copy()
-                            self.date_df = pd.concat([self.date_df, _date])
+                            date_series = pd.concat([self.date_df, _date])
+                            self.date_df = date_series.reset_index(drop=True)
                         elif field_type == time:
                             output_df[header] = self.df_input[header].apply(lambda t: t.strftime('%H:%M:%S') if pd.notnull(t) else None)
                         else:
