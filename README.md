@@ -8,6 +8,9 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 - **Infra-as-Code:** Terraform
 - **AWS:** dynamodb, s3, secretsmanager
 
+## Design
+![ToteSys Service Processing Diagram](diagram/ToteSys_service_diagram.png)
+
 ## Repository Structure
 
 ```text
