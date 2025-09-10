@@ -7,3 +7,7 @@ data "aws_iam_role" "lambda_exec_role" {
 data "aws_iam_policy" "lambda_s3_rw_policy" {
   name = "lambda-s3-rw-policy"  # existing IAM policy
 }
+
+data "aws_iam_role" "step_function_role" {
+    name = "step_function_role"
+}
