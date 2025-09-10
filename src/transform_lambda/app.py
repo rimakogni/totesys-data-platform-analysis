@@ -29,7 +29,7 @@ def lambda_handler(event, context):
 
     ingest_bucket = os.getenv('INGEST_BUCKET', INGEST_BUCKET_NAME)
     process_bucket = os.getenv('PROCESS_BUCKET',PROCESSED_BUCKET_NAME)
-    logger.info(f"ingest_bucket = {ingest_bucket},process_bucket = {process_bucket}")
+    logger.info(f"[INFO] ingest_bucket = {ingest_bucket},process_bucket = {process_bucket}")
     result = {}
     
     s3 = boto3.client("s3")
@@ -60,9 +60,11 @@ def lambda_handler(event, context):
             df = rd.read_csv_from_s3()
             tf = Transform(table_name,df,files,rd)
             process_df, target_table_name = tf.get_transform()
+            logger.info(f"[INFO] Start build {target_table_name} ...")
             _date = tf.get_dates()
             date_series = pd.concat([date_series, _date])
             target_file_name = upload_file(process_df, datetime_now,target_table_name, process_bucket)
+            logger.info(f"[INFO] complete built successful: {target_table_name}")
         result[target_table_name]={
                                     "table_name": target_table_name,
                                     "new_data": True if target_file_name else False,
@@ -71,7 +73,9 @@ def lambda_handler(event, context):
                                     "insert_datetime": datetime_now
                                   }
     target_table_name = "dim_date"
-    if len(date_series) > 0:    
+    if len(date_series) > 0:
+        logger.info(f"[INFO] Start build {target_table_name} ...")
+        # logger.info(f"[INFO] date_series =  {date_series}")
         dim_date = build_dim_date_from_series(date_series)
         target_file_name = upload_file(dim_date, datetime_now,target_table_name, process_bucket)
     else:
@@ -85,6 +89,7 @@ def lambda_handler(event, context):
                                 "updated_data_length": len(dim_date),
                                 "insert_datetime": datetime_now
                                 }
+    logger.info(f"[INFO] complete built successful: {target_table_name}")
     logger.info("Processing completed successfully.")
     return  result
 
