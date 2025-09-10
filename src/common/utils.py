@@ -1,6 +1,7 @@
 import pandas as pd
 import logging
 from src.common.schema import Tables
+from src.common.schema_warehouse import create_table
 
 logging.basicConfig(level=logging.INFO, 
                     format='%(asctime)s - %(levelname)s - %(message)s'
@@ -39,3 +40,24 @@ def get_data_to_dict(db, query_results):
     keys = [c['name'] for c in db.columns]
     results = [dict(zip(keys, row)) for row in query_results]
     return results
+
+def check_create_dim_tables(conn):
+    
+    table_info = create_table()
+    create_tables = table_info["ddl"]
+    dim_table_names = list(create_tables.keys())
+    dim_table_names = [x for x in dim_table_names if 'dim_' in x]
+    logging.info(f"[INFO] check and create dim tables: {dim_table_names}")
+    for table_name in dim_table_names:
+        try:
+            logging.info(f"[INFO] check and create tables: {table_name}")
+            sql = create_tables[table_name]
+            logging.info(f"[INFO] attempt execute sql: {sql}")
+            cursor = conn.cursor()
+            cursor.execute(sql)
+            conn.commit()
+            logging.info(f"[INFO] executed {table_name} succesfull")
+            cursor.close()
+        except Exception as e:
+            logging.error(f'[ERROR] execute {table_name} failed: {e}')
+
