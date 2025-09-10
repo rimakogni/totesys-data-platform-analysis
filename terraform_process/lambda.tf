@@ -12,8 +12,8 @@ resource "aws_lambda_function" "process_lambda" {
   handler       = "src.transform_lambda.app.lambda_handler"
   runtime       = "python3.13"
   role          = data.aws_iam_role.lambda_exec_role.arn
-  timeout       = 60
-  memory_size   = 512
+  timeout       = 300
+  memory_size   = 1560
   s3_bucket     = aws_s3_bucket.lambda_bucket.id
   s3_key        = aws_s3_object.process_lambda_zip.key
 

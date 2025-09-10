@@ -120,7 +120,7 @@ class schema_design:
         func: to run specific function
     """
     datetime_keys = {'created_at': ['created_date','created_time'],'last_updated':['last_updated_date', 'last_updated_time']}
-    fact_sales_order = {'col_names': {'sales_staff_id': 'staff_id'}, 'data_format': {'unit_price': '{:.2f}'.format}}
+    fact_sales_order = {'datetime_keys': datetime_keys, 'col_names': {'sales_staff_id': 'staff_id'}, 'data_format': {'unit_price': '{:.2f}'.format}}
     dim_design = {}
     dim_currency = {'func': [{'func_name':'get_currency','input_parameters':['currency_code'], 'output_parmaeters': 'currency_name'}]}
     dim_staff = {'dependency_tables': {'department': 'department_id'}}

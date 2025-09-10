@@ -69,6 +69,7 @@ class Transform:
         try:
             df = self.df_input.copy()
             if len(dependent_df)>0: 
+                logger.info(f"[INFOR] Table Merging Start: from '{self.table_name}' to '{table_nm}' by key: {merge_key}")
                 if merge_key in dependent_df.columns:
                     if 'created_at' in dependent_df.columns:
                         dependent_df = dependent_df.drop(['created_at'], axis=1)
@@ -101,6 +102,7 @@ class Transform:
                 #print(f"annotations: {list(annotations.keys())}")
                 for key, content  in self.dependency_tb.items():
                     if 'dependency_tables' in key:
+                        logger.info(f"[INFOR] Table: {name} start to merge depdency tables...")
                         dependent_table = pd.DataFrame()
                         merge_keys = content
                         for table_name, foregin_key in merge_keys.items():
@@ -112,32 +114,40 @@ class Transform:
                                 dependent_table = self.read_s3.read_csv_from_s3()
 
                             self.df_input = self.merge_dataframe(dependent_table, table_name, foregin_key)
+                        logger.info(f"[INFOR] Table: {name} merging dependency table: {table_name} Successful")
                     elif 'datetime_keys' in key:
+                        logger.info(f"[INFOR] Table: {name} start to split date and time...")
                         datetime_keys = content
                         for col_name, out_col_names in datetime_keys.items():
                             _date, _time = split_datetime(self.df_input[col_name])
                             self.df_input[out_col_names[0]] = _date
                             self.df_input[out_col_names[1]] = _time
                             date_series = pd.concat([self.date_df, _date])
+                            date_series = date_series.drop_duplicates()
                             self.date_df = date_series.reset_index(drop=True)
+                            logger.info(f"[INFOR] Table: {name} dateseries = {self.date_df}")
                         logger.info(f"[INFOR] Table: {name} splitting datetime to date and time Successful")
                     elif 'col_names' in key:
+                        logger.info(f"[INFOR] Table: {name} start to changing columns names...")
                         required_col_names = content
                         for col, val in required_col_names.items():
                             self.df_input = self.df_input.rename(columns={val: col})
                         logger.info(f"[INFOR] Table: {name} changing columns names Successful")
                     elif 'func' in self.dependency_tb.keys():
+                        logger.info(f"[INFOR] Table: {name} start to apply functions...")
                         for funcs in content:
                             input_params = funcs['input_parameters']
                             inputs = tuple([self.df_input[param] for param in input_params])
                             triggered_output = trigger_functions(funcs['func_name'], inputs)
                             self.df_input[funcs['output_parmaeters']] = triggered_output
+                        logger.info(f"[INFOR] Table: {name} applying functions Successful")
                 # iterate class headers to provide output dataframe and correcting formats
                 for header, field_type in annotations.items(): 
                     # header: column name, field_type: data type
                     if header in self.df_input.columns:
                         if field_type == bool:
                             output_df[header] = to_boolean(self.df_input[header])
+                            logger.info(f"[INFOR] Table: {name} converting boolean format for {header} Successful")
                         elif field_type not in [date, time]:
                             type_map = {int: 'int64', float: 'float64', str: 'string'}
                             #output_df[header] = self.df_input[header].astype(type_map.get(field_type, 'object'))
@@ -145,22 +155,28 @@ class Transform:
                                 output_df[header] = self.df_input[header].astype(type_map.get(field_type, 'object'))
                             else:
                                 output_df[header] = self.df_input[header].fillna(0).astype(type_map.get(field_type, 'object'))
+                            logger.info(f"[INFOR] Table: {name} converting {field_type} format for {header} Successful")
                         elif field_type == date:
                             #output_df[header] = pd.to_datetime(self.df_input[header]).dt.date
                             pd_date = build_dim_date_from_series(self.df_input[header], False)
                             output_df[header] = pd_date['date_id'].copy().astype(str)
                             _date = pd_date['date'].copy()
                             date_series = pd.concat([self.date_df, _date])
+                            self.date_df = self.date_df.drop_duplicates()
                             self.date_df = date_series.reset_index(drop=True)
+                            logger.info(f"[INFOR] Table: {name} converting date format Successful")
                         elif field_type == time:
                             output_df[header] = self.df_input[header].apply(lambda t: t.strftime('%H:%M:%S') if pd.notnull(t) else None)
+                            logger.info(f"[INFOR] Table: {name} converting time format for {header} Successful")
                         else:
                             output_df[header] = self.df_input[header]
                         # if data requires special format:
                         if 'data_format' in self.dependency_tb.keys():
+                            logger.info(f"[INFOR] Table: {name} data_format for {header}start...")
                             format_dict = self.dependency_tb['data_format']
                             if header in  format_dict.keys():
                                 output_df[header] = output_df[header].map(format_dict[header])
+                                logger.info(f"[INFOR] Table: {name} applying data format Successful")
                     elif f'{self.table_name}__default__'in self.df_input.columns:
                         output_df[header] = self.df_input[f'{self.table_name}__default__']
                     else:
