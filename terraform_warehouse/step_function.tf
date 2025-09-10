@@ -1,4 +1,4 @@
-# Step function definition
+# redefine the existing step function by adding the new lambda function of warehouselambda
 locals {
   step_function_definition = jsonencode({
     Comment = "ETL pipeline"

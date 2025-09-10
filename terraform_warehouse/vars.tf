@@ -26,7 +26,7 @@ data "aws_sfn_state_machine" "totesys-step-function" {
 }
 
 # data warehouse arn 
-variable "warehouse_name" {
+variable "db_name" {
   type = string
   default = "totesys-data-warehouse"
   description = "this is data warehouse name"
@@ -37,4 +37,10 @@ variable "warehouse_secret" {
   type = string
   default = "warehouse_secret"
   description = "this is the secret in secretmanager for connecting data warehouse, create before "
+}
+
+variable "vpc_cidr" {
+  type        = string
+  default     = "10.0.0.0/16"
+  description = "VPC CIDR block"
 }
