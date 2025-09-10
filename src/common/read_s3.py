@@ -6,6 +6,11 @@ class Read_s3:
         self.bucket = bucket
         self.file_name = file_name
         self.s3 = s3
+        self.obj = self.get_file()
+    
+    def get_file(self):
+        obj = self.s3.get_object(Bucket=self.bucket, Key=self.file_name)
+        return obj
     
     def read_csv_from_s3(self) -> pd.DataFrame:
         """
@@ -15,4 +20,4 @@ class Read_s3:
         return pd.read_csv(io.BytesIO(obj["Body"].read()))
 
     def read_parquet_from_s3(self):
-        pass
+        return pd.read_parquet(io.BytesIO(self.obj["Body"].read()))
