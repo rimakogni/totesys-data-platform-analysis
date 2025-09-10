@@ -1,6 +1,6 @@
 
 
-def create_table(table_name :str):
+def create_table(table_name :str = None):
     TABLE_SCHEMAS = {
                     "dim_date": """CREATE TABLE IF NOT EXISTS dim_date (
                         date_id DATE PRIMARY KEY,
@@ -157,4 +157,7 @@ def create_table(table_name :str):
             "primary_key": primary_keys[table_name]
         }
     else:
-        return {}
+        return {
+            "ddl": TABLE_SCHEMAS,
+            "primary_key": primary_keys
+        }
