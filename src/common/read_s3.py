@@ -21,4 +21,9 @@ class Read_s3:
         return pd.read_csv(io.BytesIO(obj["Body"].read()))
 
     def read_parquet_from_s3(self):
-        return pd.read_parquet(io.BytesIO(self.obj["Body"].read()))
+        if self.file_name != '':
+            if not self.obj:
+                self.get_file()
+            return pd.read_parquet(io.BytesIO(self.obj["Body"].read()))
+        else:
+            return pd.DataFrame()
