@@ -114,7 +114,8 @@ def test_getting_primary_key_from_schema_given_primary_key(mock_conn, mock_sampl
 def test_update_table_retrieves_existing_data(mock_sample_payment_df, caplog):
     data_df, df_exist = mock_sample_payment_df
     table_name = 'fact_payment'
-    pr_key = {'payment_id': None}
+    #pr_key = {'payment_id': None}
+    pr_key = create_table(table_name)['primary_key']
     with caplog.at_level(logging.INFO):
         mock_conn = MockConnection(existing_data=[(x,) for x in df_exist['payment_id'].tolist()], columns=[{'name': 'payment_id'}])
 
@@ -134,7 +135,9 @@ def test_update_table_retrieves_none_existing_data(mock_sample_payment_df, caplo
     data_df = data_df.query('payment_id not in [1, 3]')
     print('\n',data_df)
     table_name = 'fact_payment'
-    pr_key = {'payment_id': None}
+    # pr_key = {'payment_id': None}
+    pr_key = create_table(table_name)['primary_key']
+    print(f"pr_key: {pr_key}")
     with caplog.at_level(logging.INFO):
         mock_conn = MockConnection(existing_data=[(x,) for x in df_exist['payment_id'].tolist()], columns=[{'name': 'payment_id'}])
         print(f"\nmock table: {mock_conn.run('SELECT payment_id FROM fact_payment')}")
@@ -189,7 +192,7 @@ def test_build_insert_query_with_given_primary_key(mock_sample_date_df):
     table_name = 'dim_date'
     actual_primary_key = True
     print('\n')
-    out_query = build_insert_query(table_name, actual_primary_key, df)
+    out_query = build_insert_query(table_name, actual_primary_key, True,df)
     print(out_query)
     assert isinstance(out_query,str)
 
@@ -198,6 +201,6 @@ def test_build_insert_query_without_given_primary_key(mock_sample_payment_df):
     table_name = 'fact_payment'
     actual_primary_key = 'payment_record_id'
     print('\n')
-    out_query = build_insert_query(table_name, actual_primary_key, data_df)
+    out_query = build_insert_query(table_name, actual_primary_key, table_name, data_df)
     print(out_query)
     assert isinstance(out_query,str)
