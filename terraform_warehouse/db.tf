@@ -11,21 +11,21 @@ resource "aws_db_subnet_group" "warehouse_subnet_group" {
   }
 }
 
-resource "aws_db_instance" "data_warehouse" {
+resource "aws_db_instance" "datawarehouse" {
   identifier             = "data-warehouse-db"
   engine                 = "postgres"
-  engine_version         = "13.7" # Use latest stable version
+  engine_version         = "14.12" 
   instance_class         = "db.t3.medium"
   allocated_storage      = 20
   max_allocated_storage  = 100
-  storage_type           = "gp2"
+  storage_type           = "gp3"
   db_name                = var.db_name
-  username               = local.db_credentials.username
+  username               = local.db_credentials.user
   password               = local.db_credentials.password
   port                   = 5432
   
   # Use the secret from Secrets Manager for master password
-  manage_master_user_password = false
+#   manage_master_user_password = false
   
   vpc_security_group_ids = [aws_security_group.db_sg.id]
   db_subnet_group_name   = aws_db_subnet_group.warehouse_subnet_group.name

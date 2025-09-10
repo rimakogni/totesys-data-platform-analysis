@@ -20,15 +20,15 @@ data "aws_lambda_function" "process_lambda" {
   function_name = "process_lambda"
 }
 
-# step function lambda arn
-data "aws_sfn_state_machine" "totesys-step-function" {
-  name = "totesys-step-function"
-}
+# # step function lambda arn
+# data "aws_sfn_state_machine" "totesys-step-function" {
+#   name = "totesys-step-function"
+# }
 
 # data warehouse arn 
 variable "db_name" {
   type = string
-  default = "totesys-data-warehouse"
+  default = "totesysdatawarehouse"
   description = "this is data warehouse name"
 }
 
@@ -44,3 +44,4 @@ variable "vpc_cidr" {
   default     = "10.0.0.0/16"
   description = "VPC CIDR block"
 }
+

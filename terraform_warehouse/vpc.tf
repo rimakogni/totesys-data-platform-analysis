@@ -7,7 +7,9 @@ resource "aws_vpc" "warehouse_vpc" {
     Name = "data-warehouse-vpc"
   }
 }
-
+data "aws_availability_zones" "available" {
+  state = "available"
+}
 resource "aws_subnet" "public_subnet" {
   count                   = 2
   vpc_id                  = aws_vpc.warehouse_vpc.id
