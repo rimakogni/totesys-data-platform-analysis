@@ -1,7 +1,4 @@
 # redefine the existing step function by adding the new lambda function of warehouselambda
-
-
-
 locals {
   step_function_definition = jsonencode({
     Comment = "ETL pipeline"
@@ -9,26 +6,17 @@ locals {
     States = {
       IngestLambda = {
         Type = "Task"
-        Resource = "arn:aws:states:::lambda:invoke"
-        Parameters = {
-          FunctionName = data.aws_lambda_function.ingest_lambda.arn
-        }
+        Resource = data.aws_lambda_function.ingest_lambda.arn
         Next = "ProcessLambda"
       }
       ProcessLambda = {
         Type = "Task"
-        Resource = "arn:aws:states:::lambda:invoke"
-        Parameters = {
-          FunctionName = data.aws_lambda_function.process_lambda.arn
-        }
+        Resource = data.aws_lambda_function.process_lambda.arn
         Next = "WarehouseLambda"
       }
       WarehouseLambda = {
         Type = "Task"
-        Resource = "arn:aws:states:::lambda:invoke"
-        Parameters = {
-          FunctionName = aws_lambda_function.warehouse_lambda.arn
-        }
+        Resource = aws_lambda_function.warehouse_lambda.arn
         End = true
       }
     }

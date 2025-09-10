@@ -50,18 +50,19 @@ def lambda_handler(event, context):
     all_tables_names = list(tables['ddl'].keys())
     for table_name, file_name in files.items():
         if table_name in all_tables_names:
-            # load table info
-            table_info = create_table(table_name)
-            # STEP 5: create table if not exist
-            conn.run(table_info["ddl"])
-            # STEP 6: load parquet file to df   
-            rd.file_name = file_name
-            df = rd.read_parquet_from_s3()
-            # STEP 7: upsert table
-            primary_key = table_info['primary_key']
-            table_output = update_table(conn, table_name, df, primary_key)
-            table_output_key = list(table_output.keys())[0]
-            output[table_output_key] = table_output[table_output_key]
+            if file_name:
+                # load table info
+                table_info = create_table(table_name)
+                # STEP 5: create table if not exist
+                conn.run(table_info["ddl"])
+                # STEP 6: load parquet file to df   
+                rd.file_name = file_name
+                df = rd.read_parquet_from_s3()
+                # STEP 7: upsert table
+                primary_key = table_info['primary_key']
+                table_output = update_table(conn, table_name, df, primary_key)
+                table_output_key = list(table_output.keys())[0]
+                output[table_output_key] = table_output[table_output_key]
 
     conn.close()
     return output
