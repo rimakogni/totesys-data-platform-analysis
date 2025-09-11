@@ -16,11 +16,22 @@ for handler in logger.handlers:
 
 def execute_sql(conn, sql):
     cursor = conn.cursor()
-    cursor.execute(sql)
-    result = cursor.fetchall()
-    conn.commit()
-    cursor.close()
-    return result
+    try:
+        cursor.execute(sql)
+
+        # If the query returns rows (like SELECT), fetch them
+        if cursor.description is not None:
+            result = cursor.fetchall()
+        else:
+            result = None
+
+        conn.commit()
+        return result
+    except Exception as e:
+        conn.rollback()
+        raise e
+    finally:
+        cursor.close()
 
 def get_designed_table_columns(table_name):
     table_sql = create_table(table_name)["ddl"]
@@ -125,7 +136,7 @@ def build_insert_query(table_name: str, actual_primary_key: str, prim_key :str,d
 def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}):
     try:
         # using primary key to check if data exist
-        output = {table_name: {}}
+        output = {table_name: {'Updates': {}, 'Inserts': {}}}
         if primary_key != {}:
             #table_schema = create_table(table_name)["ddl"]
             prim_key = list(primary_key.keys())[0]
