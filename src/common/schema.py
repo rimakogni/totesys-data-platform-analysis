@@ -134,7 +134,7 @@ class schema_design:
                                 'counterparty_legal_postal_code': 'postal_code',
                                 'counterparty_legal_country': 'country',
                                 'counterparty_legal_phone_number': 'phone'}}
-    dim_location = {}
+    dim_location = {'col_names': {'location_id': 'address_id'}}
     fact_purchase_order = {'datetime_keys': datetime_keys}
     dim_payment_type = {}
     fact_payment = {'datetime_keys': datetime_keys, 'data_format': {'payment_amount': '{:.2f}'.format}}
