@@ -244,6 +244,19 @@ def test_build_insert_query_without_given_primary_key(mock_sample_payment_df):
     print(out_query)
     assert isinstance(out_query,str)
 
+def test_build_sample_dim_date_data_in_update_table(mock_sample_date_df, mock_conn, caplog):
+    df = mock_sample_date_df
+    table_name = 'dim_date'
+    pr_key = create_table(table_name)
+    pr_key = pr_key['primary_key']
+    print(f"\n pr_key: {pr_key}")
+    print('\n')
+    with caplog.at_level(logging.INFO):
+        output = update_table(mock_conn, table_name, df, pr_key)
+        print(f"caplog: \n {caplog.text}")
+        print(f"update table output: \n {output}")
+        assert isinstance(output,dict)
+
 def test_get_designed_table_columns():
     table_names = create_table()
     table_names = list(table_names['ddl'].keys())
