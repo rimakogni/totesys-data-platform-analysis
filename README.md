@@ -1,12 +1,12 @@
 # totesys-data-platform-analysis
 
-Extract, Transform, and Load data from a prepared source into an AWS data lake and warehouse, with infra-as-code and analytics.
+Extract, Transform, and Load data from a prepared source into an AWS data lake and warehouse, with infrastructure as code and analytics.
 
 ## Status & Tech
 
 - **Language:** Python
-- **Infra-as-Code:** Terraform
-- **AWS:** dynamodb, s3, secretsmanager
+- **Infrastructure as Code:** Terraform
+- **AWS:** DynamoDB, S3, Secrets Manager (plus orchestration with EventBridge / Step Functions; CloudWatch Logs/Alarms; SNS)
 
 ## Design
 ![ToteSys Service Processing Diagram](diagram/ToteSys_service_diagram.png)
@@ -115,7 +115,6 @@ totesys-data-platform-analysis/
 │   ├── test_transform.py
 │   ├── test_update_table.py
 │   └── test_upload_s3.py
-├── Makefile
 ├── README.md
 ├── requirements-lambda.txt
 └── requirements.txt
@@ -126,7 +125,7 @@ totesys-data-platform-analysis/
 The project uses the following key dependencies (from `requirements.txt`):
 
 ```
-﻿boto3==1.40.18
+boto3==1.40.18
 botocore==1.40.18
 certifi==2025.8.3
 cffi==1.17.1
@@ -159,52 +158,26 @@ s3transfer==0.13.1
 ... (truncated)
 ```
 
-## Environment variables
+## Environment Variables
 
-Configure the following environment variables (set in Lambda or a `.env` for local runs):
+Configure the following variables (in the Lambdas or a local `.env`):
 
-- `DB_SECRET_ARN`
-- `DB_SECRET_NAME`
-- `DYNAMODB_NAME`
-- `INGEST_BUCKET`
-- `LOG_LEVEL`
-- `PROCESS_BUCKET`
-- `RUN_ID`
-- `S3_BUCKET`
+- `AWS_REGION` (e.g., `eu-west-2`)
+- `DB_SECRET_ARN` / `DB_SECRET_NAME` (source DB credentials)
+- `WH_SECRET_NAME` (warehouse credentials, if applicable)
+- `DYNAMODB_NAME` (marker table, e.g., `etl_marker_tracking`)
+- `S3_BUCKET` / `INGEST_BUCKET` (raw)
+- `PROCESS_BUCKET` / `PROCESSED_BUCKET` (processed)
+- `RUN_ID` (optional, traceability)
+- `LOG_LEVEL` (`INFO`/`DEBUG`)
 
+> Note: some paths use `PROCESS_BUCKET` and others `PROCESSED_BUCKET`. Keep them consistent.
 
 ## Terraform Layout
 
-- `terraform`
-  - terraform/sns.tf — providers: —, resources: 2
-  - terraform/outputs.tf — providers: —, resources: 0
-  - terraform/layers.tf — providers: —, resources: 1
-  - terraform/s3.tf — providers: —, resources: 12
-  - terraform/cloudwatch.tf — providers: —, resources: 4
-  - terraform/eventbridge.tf — providers: —, resources: 3
-  - terraform/lambda.tf — providers: —, resources: 2
-  - terraform/iam.tf — providers: —, resources: 13
-  - terraform/provider.tf — providers: aws, resources: 0
-  - terraform/dynamodb.tf — providers: —, resources: 2
-  - terraform/vars.tf — providers: —, resources: 0
-- `terraform_process`
-  - terraform_process/main.tf — providers: aws, resources: 0
-  - terraform_process/s3.tf — providers: —, resources: 5
-  - terraform_process/cloudwatch.tf — providers: —, resources: 3
-  - terraform_process/step_function.tf — providers: —, resources: 1
-  - terraform_process/eventbridge.tf — providers: —, resources: 2
-  - terraform_process/lambda.tf — providers: —, resources: 2
-  - terraform_process/iam.tf — providers: —, resources: 10
-  - terraform_process/vars.tf — providers: —, resources: 0
-- `terraform_ingest`
-  - terraform_ingest/main.tf — providers: aws, resources: 0
-  - terraform_ingest/s3.tf — providers: —, resources: 5
-  - terraform_ingest/cloudwatch.tf — providers: —, resources: 3
-  - terraform_ingest/eventbridge.tf — providers: —, resources: 3
-  - terraform_ingest/lambda.tf — providers: —, resources: 2
-  - terraform_ingest/iam.tf — providers: —, resources: 9
-  - terraform_ingest/dynamodb.tf — providers: —, resources: 2
-  - terraform_ingest/vars.tf — providers: —, resources: 0
+- `terraform/` — **shared base**: S3 (raw/processed), DynamoDB (markers), IAM roles/policies, CloudWatch Logs/Alarms, SNS, dependency layer, EventBridge rules, and S3 notifications → Transform.
+- `terraform_ingest/` — **ingestion** stack (specific Lambdas + related permissions/resources).
+- `terraform_process/` — **processing** stack (Transform + Step Functions + wiring).
 
 ## Getting Started
 
@@ -229,72 +202,69 @@ aws sts get-caller-identity
 ```
 
 ### 4) Configure secrets
-Store database credentials in **AWS Secrets Manager** and reference them via env (e.g. `DB_SECRET_ARN` or `DB_SECRET_NAME`).
+Store database credentials in **AWS Secrets Manager** and reference them via env (e.g., `DB_SECRET_ARN` or `DB_SECRET_NAME`).
 
 ### 5) Deploy infrastructure (Terraform)
 ```bash
-cd terraform
+# 1) INGEST: package and deploy
+cd terraform_ingest
+chmod +x ./ingest_lambda_lib.sh
+./ingest_lambda_lib.sh        # creates lambda_layer.zip and ingest_lambda_package.zip
 terraform init
-terraform validate
-terraform plan -out tfplan
-terraform apply tfplan
-```
+terraform apply -auto-approve
+cd -
 
-### 6) Run ETL locally (optional)
-Provide required env vars and run the entrypoint module/script from `src/`.
-```bash
-python -m src.extract_lambda.app   # or your module of choice
+# 2) PROCESS: package and deploy
+cd terraform_process
+chmod +x ./process_lambda_lib.sh
+./process_lambda_lib.sh       # creates lambda_layer.zip and process_lambda_package.zip
+terraform init
+terraform apply -auto-approve
+cd -
+
+# 3) WAREHOUSE: package and deploy
+cd terraform_warehouse
+chmod +x ./warehouse_lambda_lib.sh
+./warehouse_lambda_lib.sh     # creates lambda_layer.zip and warehouse_lambda_package.zip (as per your script)
+terraform init
+terraform apply -auto-approve
+cd -
 ```
 
 ## Architecture Overview
 
-- **Ingestion (Raw) Zone:** Lambdas extract from the ToteSys Postgres, write immutable CSV/JSONL partitions in S3 using `ingest_date=YYYY-MM-DD/run_id=<uuid>`.
-- **Processed Zone:** Transform Lambdas convert to analytics-friendly **Parquet** and remodel to star-schema (facts & dims).
-- **Warehouse:** Query layer via Aurora Postgres *or* (cost‑savvy) **Athena + Glue Catalog**. Dashboards with **QuickSight**.
+- **Ingestion (Raw) Zone:** Lambdas extract from ToteSys (Postgres) and write partitioned CSV/JSONL to S3 using `ingest_date=YYYY-MM-DD/run_id=<uuid>`.
+- **Processed Zone:** Transform Lambdas convert to **Parquet** and remodel into a star schema (facts & dims).
+- **Warehouse:** Final query/load layer with RDS Postgres.
 
-### Incremental ingestion
-We track per-table watermarks in **DynamoDB** (`etl_marker_tracking`) storing `last_marker`, `last_run_status`, totals, and latest IDs/timestamps. On each run, queries filter by the last marker and update the Dynamo record atomically.
-
-## Makefile targets (preview)
-
-- `requirements`
-- `venv`
-- `init`
-- `plan`
-- `apply`
-- `terraform`
-- `package-layer`
-- `package-ingest`
-- `package-transform`
+### Incremental Ingestion
+Per-table watermarks are stored in **DynamoDB** (`etl_marker_tracking`) with `last_marker`, `last_run_status`, totals, and latest IDs/timestamps. Each run filters by the last marker and updates the control record atomically.
 
 ## Testing
 
-We use `pytest` for unit tests and botocore `Stubber`/`moto` to isolate AWS calls.
-
-```bash
-pytest -q
-```
-
-For local AWS emulation you can also use `localstack` (optional).
+We use `pytest` for unit tests.
 
 ## Example `.env`
 
 ```dotenv
+AWS_REGION=eu-west-2
 DB_SECRET_ARN=
 DB_SECRET_NAME=
-DYNAMODB_NAME=
-INGEST_BUCKET=
-LOG_LEVEL=
-PROCESS_BUCKET=
-RUN_ID=
-S3_BUCKET=
+WH_SECRET_NAME=warehouse_secret
+DYNAMODB_NAME=etl_marker_tracking
+S3_BUCKET=totesys-raw
+INGEST_BUCKET=totesys-raw
+PROCESS_BUCKET=totesys-processed
+PROCESSED_BUCKET=totesys-processed
+LOG_LEVEL=INFO
 ```
 
 ## Orchestration & Scheduling
 
-- **EventBridge** rules trigger Step Functions/Lambdas (e.g., every 30 minutes).
-- **Step Functions** orchestrate parallel loads per table or a single iterating Lambda.
-- **CloudWatch** provides logs, metrics, and alarms (e.g., error rates, duration, throttles).
+- **EventBridge** schedules the **ingest** Lambda (default every 5 minutes).
+- **S3 Notification** triggers **transform** on new object creation.
+- **Step Functions** orchestrates per-table loads or chains `Ingest → Transform → Warehouse`.
+- **CloudWatch** provides logs, metrics, and alarms (Lambda errors, duration, throttles).
 
 ## Data Layout Conventions
 
@@ -302,38 +272,55 @@ S3 key pattern for raw/processed:
 ```
 <table_name>/ingest_date=YYYY-MM-DD/run_id=<UUID>/<table_name>_<YYYYMMDDHHMMSS>.{csv|parquet}
 ```
-Partitions (`ingest_date`, `run_id`) enable reproducibility and incremental processing.
+**Examples**
+- Raw (CSV): `payment/ingest_date=2025-09-10/run_id=6a30ee59-161d-4845-bd91-c86d58b12797/payment_20250910101103.csv`
+- Processed (Parquet): `dim_staff/ingest_date=2025-09-10/run_id=203371fd-.../part-0000.parquet`
 
-## Code Snippets
+## Warehouse Schema (tables & PKs)
 
-**Marker helpers (DynamoDB):**
-```python
-import boto3
-from datetime import datetime
+**Dimensions**
+- `dim_date (date_id)`
+- `dim_staff (staff_id)`
+- `dim_location (location_id)`
+- `dim_design (design_id)`
+- `dim_currency (currency_id)`
+- `dim_transaction (transaction_id)`
+- `dim_payment_type (payment_type_id)`
+- `dim_counterparty (counterparty_id)`
 
-dynamodb = boto3.resource("dynamodb")
-table = dynamodb.Table("etl_marker_tracking")
+**Facts**
+- `fact_sales_order` (FKs: `staff_id`, `counterparty_id`, `currency_id`, `design_id`; `created_*`/`last_updated_*` → `dim_date`)
+- `fact_purchase_order` (similar FKs)
+- `fact_payment` (FKs `transaction_id`, `counterparty_id`, `currency_id`; dates → `dim_date`)
 
-def get_marker(table_name: str):
-    resp = table.get_item(Key={"table_name": table_name})
-    return resp.get("Item")
+> See `src/common/schema_warehouse.py` for full DDL/FKs. Dimensions are auto-created if missing (`check_create_dim_tables`).
 
-def update_marker(table_name: str, last_marker: str, status: bool,
-                  total_length: int, latest_created_at: str, latest_id: int):
-    now = datetime.utcnow().isoformat()
-    table.put_item(Item={
-        "table_name": table_name,
-        "last_marker": last_marker,
-        "last_run_status": status,
-        "total_length": total_length,
-        "last_updated": now,
-        "latest_created_at": latest_created_at,
-        "latest_id": latest_id
-    })
+## Transform → Warehouse Contract
+
+**Warehouse Lambda** expects an event with the S3 paths produced by **Transform**:
+
+```json
+{
+  "dim_staff":        { "file_name": "dim_staff/ingest_date=2025-09-10/run_id=UUID/part-0000.parquet" },
+  "dim_currency":     { "file_name": "dim_currency/ingest_date=2025-09-10/run_id=UUID/part-0000.parquet" },
+  "fact_sales_order": { "file_name": "fact_sales_order/ingest_date=2025-09-10/run_id=UUID/part-0000.parquet" }
+}
 ```
 
-## Contributing
-PRs are welcome. Please run `make run-checks` (or `black`, `ruff`, `pytest`) before opening a PR.
+## Security, Access & Secrets
+
+- **Secrets Manager** — recommended secret shape:
+```json
+{
+  "user": "postgres",
+  "password": "******",
+  "host": "db.example.rds.amazonaws.com",
+  "port": 5432,
+  "database": "totesys"
+}
+```
+- **Security Groups** — restrict **5432** to your IP (/32) or a trusted CIDR (avoid `0.0.0.0/0` in production).
+- **Least Privilege** — Lambda IAM: Logs, Secrets read, DynamoDB RW, S3 RW.
 
 ## License
 MIT (unless otherwise noted). See `LICENSE` if present.
