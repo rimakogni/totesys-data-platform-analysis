@@ -12,7 +12,7 @@ resource "aws_lambda_function" "warehouse_lambda" {
   handler       = "src.warehouse_lambda.app.lambda_handler"
   runtime       = "python3.13"
   role          = data.aws_iam_role.lambda_exec_role.arn
-  timeout       = 300
+  timeout       = 600
   memory_size   = 1536
   s3_bucket     = aws_s3_bucket.lambda_bucket.id
   s3_key        = aws_s3_object.warehouse_lambda_zip.key
