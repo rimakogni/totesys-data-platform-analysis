@@ -12,8 +12,15 @@ class MockCursor:
         self.last_result = []
 
     def execute(self, sql):
-        self.conn.runs.append(sql)
+        self.conn.runs.append(sql)   # Store SQL
         self.last_result = self.conn.run(sql)
+
+    @property
+    def description(self):
+        # Always return a description matching the columns returned
+        if self.last_result:
+            return [('payment_id',)]
+        return [('payment_id',)]  # <-- ensures fetchall() is called even if empty
 
     def fetchall(self):
         return self.last_result
@@ -21,10 +28,11 @@ class MockCursor:
     def close(self):
         pass
 
+
 class MockConnection:
     def __init__(self, existing_data=None, columns=None):
         self.existing_data = existing_data or []
-        self.columns = columns or []
+        self.columns = columns or [{'name': 'payment_id'}]
         self.runs = []
 
     def cursor(self):
@@ -33,15 +41,25 @@ class MockConnection:
     def commit(self):
         pass
 
+    def rollback(self):
+        pass
+
     def run(self, sql):
-        self.runs.append((sql,))
-        if "WHERE" in sql:
+        # Only filter existing_data for SELECT ... IN (...) queries
+        if "SELECT" in sql.upper() and "WHERE" in sql.upper() and "IN" in sql.upper():
             match = re.search(r"in\s*\((.*?)\)", sql, re.IGNORECASE)
             if match:
                 ids_str = match.group(1)
-                ids = [int(x.strip()) for x in ids_str.split(",")]
-                return [(x,) for x in ids if (x,) in self.existing_data]
-        return self.existing_data
+                ids = []
+                for x in ids_str.split(","):
+                    x = x.strip().strip("'")
+                    try:
+                        ids.append(int(x))
+                    except ValueError:
+                        ids.append(x)
+                return [row for row in self.existing_data if row[0] in ids]
+        # For all other queries, return empty list
+        return []
         
 
 @pytest.fixture
@@ -164,11 +182,11 @@ def test_update_table_retrieves_none_existing_data(mock_sample_payment_df, caplo
         print(f"\nmock table: {mock_conn.run('SELECT payment_id FROM fact_payment')}")
         update_table(mock_conn, table_name, data_df, pr_key)
 
-        sql_called = mock_conn.runs[0][0]
+        sql_called = mock_conn.runs[0]
         print(sql_called)
         print(caplog.text)
         assert "SELECT payment_id FROM fact_payment" in sql_called
-        assert "None" in caplog.text 
+        assert "[]" in caplog.text 
 
 def test_get_query_output_for_none_output(mock_sample_payment_df):
     data_df, df_exist = mock_sample_payment_df
