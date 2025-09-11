@@ -149,8 +149,12 @@ def update_table(conn, table_name: str, df: pd.DataFrame, primary_key: dict = {}
             primary_keys_values = tuple(primary_keys_values)
             primary_keys_values_sql = "(" + ", ".join(f"'{v}'" for v in primary_keys_values) + ")"
         else:
-            primary_keys_values = tuple(df[prim_key].tolist())
-            primary_keys_values_sql = str(primary_keys_values)
+            primary_keys_values = df[prim_key].tolist()
+            if len(primary_keys_values) > 1:
+                primary_keys_values = tuple(primary_keys_values)
+                primary_keys_values_sql = str(primary_keys_values)
+            else:
+                primary_keys_values_sql = f"({primary_keys_values[0]})"
         
         sql = f"SELECT {prim_key} FROM {table_name} WHERE {prim_key} IN {primary_keys_values_sql}"
         logger.info(f"[INFOR] LOOK UP SQL: {sql}")
@@ -171,7 +175,7 @@ def update_table(conn, table_name: str, df: pd.DataFrame, primary_key: dict = {}
         
         # Insert remaining rows
         remaining_idx = [v for v in primary_keys_values if v not in indx]
-        print(f"indx: {indx} vs primary_keys_values: {primary_keys_values}, remaining_idx: {remaining_idx}")
+        #print(f"indx: {indx} vs primary_keys_values: {primary_keys_values}, remaining_idx: {remaining_idx}")
         if remaining_idx:
             df_to_insert = df[df[prim_key].isin(remaining_idx)].copy()
 
