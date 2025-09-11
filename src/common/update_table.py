@@ -168,8 +168,9 @@ def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}
             existing = execute_sql(conn, sql)
             logger.info(f"[INFOR] table: {table_name} wish query: {sql} check if existing: {existing}")
             if existing:
-                existing = get_data_to_dict(conn, existing)
-                indx = [x[prim_key] for x in existing]    
+                # existing = get_data_to_dict(conn, existing)
+                # indx = [x[prim_key] for x in existing]  
+                indx = [x[0] for x in existing]  
             else:
                 indx = None
             logger.info(f"[INFOR] the table: {table_name} with primary key: {prim_key} found items: {indx}")
@@ -178,7 +179,7 @@ def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}
             output[table_name] = {}
             if indx:
                 for i in indx:
-                    sql = build_update_query(table_name, prim_key, i, non_insert_prim_key, df.loc[i,:])
+                    sql = build_update_query(table_name, prim_key, i, non_insert_prim_key, df.loc[df[prim_key] == i].iloc[0])
                     logger.info(f"[INFOR] the table: {table_name} has updated: {sql}")
                     # conn.run(sql)
                     execute_sql(conn, sql)
