@@ -72,9 +72,10 @@ def build_update_query(table_name: str, primary_key: str, primary_index, actual_
                 set_clauses.append(f"{column} = '{value}'")
             else:
                 # Escape single quotes in string values
-                if value.lower() == "true" or value.lower() == "false":
-                    value = value.upper()
-                escaped_value = str(value).replace("'", "''")
+                str_value = str(value) if value is not None else ""
+                if str_value.lower() == "true" or str_value.lower() == "false":
+                    str_value = str_value.upper()
+                escaped_value = str_value.replace("'", "''")
                 set_clauses.append(f"{column} = '{escaped_value}'")
     
     # build WHERE clause
@@ -118,9 +119,10 @@ def build_insert_query(table_name: str, actual_primary_key: str, prim_key :str,d
                     values.append(f"'value'")
                 else:
                     # Escape single quotes in string values
-                    if value.lower() == "true" or value.lower() == "false":
-                        value = value.upper()
-                    escaped_value = str(value).replace("'", "''")
+                    str_value = str(value) if value is not None else ""
+                    if str_value.lower() == "true" or str_value.lower() == "false":
+                        str_value = str_value.upper()
+                    escaped_value = str_value.replace("'", "''")
                     values.append(f"'{escaped_value}'")
 
                 # if pd.isna(value):
