@@ -15,7 +15,10 @@ for handler in logger.handlers:
     handler.setFormatter(formatter)
 
 def execute_sql(conn, sql):
-    existing = conn.run(sql)
+    cursor = conn.cursor()
+    existing = cursor.run(sql)
+    conn.comit()
+    cursor.close()
     return existing
 
 def build_update_query(table_name: str, primary_key: str, primary_index, actual_primary_key, row_data: dict) -> str:
@@ -121,6 +124,7 @@ def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}
             # check if primary keys from incoming table exists in the exising table
             sql = f"SELECT {prim_key} FROM {table_name} WHERE {prim_key} in {primary_keys_values}"
             existing = execute_sql(conn, sql)
+            logger.info(f"[INFOR] table: {table_name} check if existing: {existing}")
             if existing:
                 existing = get_data_to_dict(conn, existing)
                 indx = [x[prim_key] for x in existing]    
