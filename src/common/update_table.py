@@ -106,27 +106,42 @@ def build_insert_query(table_name: str, actual_primary_key: str, prim_key :str,d
             if col in expected_cols:
                 value = row[col]
                 # Handle different data types
-                
-                if pd.isna(value):
-                    values.append('NULL')
+                if value is None:
+                    values.append(f"NULL")
                 elif isinstance(value, (bool, np.bool_)):
-                    values.append('TRUE' if value else 'FALSE')
-                elif isinstance(value, int):
-                    values.append(str(value))
-                elif isinstance(value, float):
-                    values.append(format(value, '.2f'))
-                elif isinstance(value, str):
+                    values.append(f"'TRUE' if value else 'FALSE'")
+                elif isinstance(value, (numbers.Number)):
+                    if isinstance(value, float):
+                        value = format(value, '.2f')
+                    values.append(f"value")
+                elif isinstance(value, (date, time, datetime)):
+                    values.append(f"'value'")
+                else:
+                    # Escape single quotes in string values
                     if value.lower() == "true" or value.lower() == "false":
                         value = value.upper()
-                    escaped_value = value.replace("'", "''")
-                    values.append(f"'{escaped_value}'")
-                elif isinstance(value, pd.Timestamp):
-                    
-                    values.append(f"'{value.strftime('%Y-%m-%d')}'")
-                else: 
-                    # Fallback: convert to string, escape single quotes, and quote
                     escaped_value = str(value).replace("'", "''")
                     values.append(f"'{escaped_value}'")
+
+                # if pd.isna(value):
+                #     values.append('NULL')
+                # elif isinstance(value, (bool, np.bool_)):
+                #     values.append('TRUE' if value else 'FALSE')
+                # elif isinstance(value, int):
+                #     values.append(str(value))
+                # elif isinstance(value, float):
+                #     values.append(format(value, '.2f'))
+                # elif isinstance(value, str):
+                #     if value.lower() == "true" or value.lower() == "false":
+                #         value = value.upper()
+                #     escaped_value = value.replace("'", "''")
+                #     values.append(f"'{escaped_value}'")
+                # elif isinstance(value, pd.Timestamp):
+                #     values.append(f"'{value.strftime('%Y-%m-%d')}'")
+                # else: 
+                #     # Fallback: convert to string, escape single quotes, and quote
+                #     escaped_value = str(value).replace("'", "''")
+                #     values.append(f"'{escaped_value}'")
         rows.append(f"({', '.join(values)})")
     rows_str = ", ".join(rows)
     query = f"INSERT INTO {table_name} {insert_cols_str} VALUES {rows_str};"
