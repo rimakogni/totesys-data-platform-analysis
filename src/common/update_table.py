@@ -16,10 +16,11 @@ for handler in logger.handlers:
 
 def execute_sql(conn, sql):
     cursor = conn.cursor()
-    existing = cursor.run(sql)
-    conn.comit()
+    cursor.execute(sql)
+    result = cursor.fetchall()
+    conn.commit()
     cursor.close()
-    return existing
+    return result
 
 def build_update_query(table_name: str, primary_key: str, primary_index, actual_primary_key, row_data: dict) -> str:
     # filter out None values and the primary key (we don't want to update the primary key)
@@ -124,7 +125,7 @@ def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}
             # check if primary keys from incoming table exists in the exising table
             sql = f"SELECT {prim_key} FROM {table_name} WHERE {prim_key} in {primary_keys_values}"
             existing = execute_sql(conn, sql)
-            logger.info(f"[INFOR] table: {table_name} check if existing: {existing}")
+            logger.info(f"[INFOR] table: {table_name} wish query: {sql} check if existing: {existing}")
             if existing:
                 existing = get_data_to_dict(conn, existing)
                 indx = [x[prim_key] for x in existing]    
@@ -138,7 +139,8 @@ def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}
                 for i in indx:
                     sql = build_update_query(table_name, prim_key, i, non_insert_prim_key, df.loc[i,:])
                     logger.info(f"[INFOR] the table: {table_name} has updated: {sql}")
-                    conn.run(sql)
+                    # conn.run(sql)
+                    execute_sql(conn, sql)
                 output[table_name]['Updates']={prim_key: indx, 'number of updates': len(indx)} 
                 remaining_idx = list(filter(lambda x: x not in indx, primary_keys_values))
             else:
@@ -149,7 +151,8 @@ def update_table(conn, table_name :str, df :pd.DataFrame, primary_key: dict = {}
                 logger.info(f"[INFOR] insert the table: {table_name} length: {len(df)}, non_insert_prim_key: {non_insert_prim_key}, prim_key: {actual_primary_key}")
                 sql = build_insert_query(table_name, non_insert_prim_key, actual_primary_key, df)
                 logger.info(f"[INFOR] the table: {table_name} has inserted: {sql}")
-                conn.run(sql)
+                # conn.run(sql)
+                execute_sql(conn, sql)
                 output[table_name]['Inserts']={prim_key: remaining_idx, 'number of inserts': len(remaining_idx)} 
             return output
         else:
