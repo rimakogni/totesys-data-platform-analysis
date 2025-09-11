@@ -18,7 +18,7 @@ def build_dim_date_from_series(se: pd.Series, remove_dpulicates: bool = True) ->
 
     out = pd.DataFrame({
         "date_id": dates.dt.strftime("%Y%m%d").astype(int),  
-        "date": dates.dt.date,                               
+        #"date": dates.dt.date,                               
         "year": dates.dt.year,
         "month": dates.dt.month,
         "day": dates.dt.day,

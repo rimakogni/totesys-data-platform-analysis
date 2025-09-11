@@ -6,11 +6,32 @@ from unittest.mock import MagicMock
 from src.common.update_table import *
 from src.common.schema_warehouse import create_table
 
+class MockCursor:
+    def __init__(self, conn):
+        self.conn = conn
+        self.last_result = []
+
+    def execute(self, sql):
+        self.conn.runs.append(sql)
+        self.last_result = self.conn.run(sql)
+
+    def fetchall(self):
+        return self.last_result
+
+    def close(self):
+        pass
+
 class MockConnection:
     def __init__(self, existing_data=None, columns=None):
         self.existing_data = existing_data or []
         self.columns = columns or []
-        self.runs = []  # To track all executed SQL queries
+        self.runs = []
+
+    def cursor(self):
+        return MockCursor(self)
+
+    def commit(self):
+        pass
 
     def run(self, sql):
         self.runs.append((sql,))
@@ -114,14 +135,15 @@ def test_getting_primary_key_from_schema_given_primary_key(mock_conn, mock_sampl
 def test_update_table_retrieves_existing_data(mock_sample_payment_df, caplog):
     data_df, df_exist = mock_sample_payment_df
     table_name = 'fact_payment'
-    pr_key = {'payment_id': None}
+    #pr_key = {'payment_id': None}
+    pr_key = create_table(table_name)['primary_key']
     with caplog.at_level(logging.INFO):
         mock_conn = MockConnection(existing_data=[(x,) for x in df_exist['payment_id'].tolist()], columns=[{'name': 'payment_id'}])
 
         output = update_table(mock_conn, table_name, data_df, pr_key)
 
         # Check that SQL was constructed correctly
-        sql_called = mock_conn.runs[0][0]
+        sql_called = mock_conn.runs[0]
         print(f"\nsql_called: \n{sql_called}\n")
         print(f"caplog: \n{caplog.text}\n")
         print(f"update_table output: \n{output}")
@@ -134,7 +156,9 @@ def test_update_table_retrieves_none_existing_data(mock_sample_payment_df, caplo
     data_df = data_df.query('payment_id not in [1, 3]')
     print('\n',data_df)
     table_name = 'fact_payment'
-    pr_key = {'payment_id': None}
+    # pr_key = {'payment_id': None}
+    pr_key = create_table(table_name)['primary_key']
+    print(f"pr_key: {pr_key}")
     with caplog.at_level(logging.INFO):
         mock_conn = MockConnection(existing_data=[(x,) for x in df_exist['payment_id'].tolist()], columns=[{'name': 'payment_id'}])
         print(f"\nmock table: {mock_conn.run('SELECT payment_id FROM fact_payment')}")
@@ -189,7 +213,7 @@ def test_build_insert_query_with_given_primary_key(mock_sample_date_df):
     table_name = 'dim_date'
     actual_primary_key = True
     print('\n')
-    out_query = build_insert_query(table_name, actual_primary_key, df)
+    out_query = build_insert_query(table_name, actual_primary_key, True,df)
     print(out_query)
     assert isinstance(out_query,str)
 
@@ -198,6 +222,101 @@ def test_build_insert_query_without_given_primary_key(mock_sample_payment_df):
     table_name = 'fact_payment'
     actual_primary_key = 'payment_record_id'
     print('\n')
-    out_query = build_insert_query(table_name, actual_primary_key, data_df)
+    out_query = build_insert_query(table_name, actual_primary_key, table_name, data_df)
     print(out_query)
     assert isinstance(out_query,str)
+
+def test_get_designed_table_columns():
+    table_names = create_table()
+    table_names = list(table_names['ddl'].keys())
+    desired_cols = {"dim_date":  ['date_id','year','month','day','day_of_week','day_name',     'month_name','quarter'],
+                    "dim_staff": ['staff_id' ,
+                        'first_name' ,
+                        'last_name' ,
+                        'department_name' ,
+                        'location' ,
+                        'email_address'],
+                    "dim_location":  [
+                        'location_id' ,
+                        'address_line_1' ,
+                        'address_line_2' ,
+                        'district' ,
+                        'city' ,
+                        'postal_code' ,
+                        'country' ,
+                        'phone' ],
+                    "dim_design":  ['design_id',
+                        'design_name',
+                        'file_location',
+                        'file_name'],
+                    "dim_currency":  ['currency_id',
+                        'currency_code',
+                        'currency_name'],
+                    "dim_transaction":  ['transaction_id',
+                        'transaction_type',
+                        'sales_order_id',
+                        'purchase_order_id'],
+                    "dim_payment_type": [
+                        'payment_type_id',
+                        'payment_type_name'],
+                    "dim_counterparty": [
+                        'counterparty_id',
+                        'counterparty_legal_name',
+                        'counterparty_legal_address_line_1',
+                        'counterparty_legal_address_line_2',
+                        'counterparty_legal_district',
+                        'counterparty_legal_city',
+                        'counterparty_legal_postal_code',
+                        'counterparty_legal_country',
+                        'counterparty_legal_phone_number'],
+                    "fact_purchase_order": [
+                        'purchase_record_id',
+                        'purchase_order_id',
+                        'created_date',
+                        'created_time',
+                        'last_updated_date',
+                        'last_updated_time',
+                        'staff_id',
+                        'counterparty_id',
+                        'item_code',
+                        'item_quantity',
+                        'item_unit_price',
+                        'currency_id',
+                        'agreed_delivery_date',
+                        'agreed_payment_date',
+                        'agreed_delivery_location_id'],
+                    "fact_payment":  ['payment_record_id',
+                        'payment_id',
+                        'created_date',
+                        'created_time',
+                        'last_updated_date',
+                        'last_updated_time',
+                        'transaction_id',
+                        'counterparty_id',
+                        'payment_amount',
+                        'currency_id',
+                        'payment_type_id',
+                        'paid',
+                        'payment_date'],
+                    "fact_sales_order": [
+                        'sales_record_id',
+                        'sales_order_id',
+                        'created_date',
+                        'created_time',
+                        'last_updated_date',
+                        'last_updated_time',
+                        'sales_staff_id',
+                        'counterparty_id',
+                        'units_sold',
+                        'unit_price',
+                        'currency_id',
+                        'design_id',
+                        'agreed_payment_date',
+                        'agreed_delivery_date',
+                        'agreed_delivery_location_id']
+                }
+    for table_name in table_names:
+        cols = get_designed_table_columns(table_name)
+        target_cols = desired_cols[table_name]
+        print(f"{table_name}: {cols}")
+        assert cols == target_cols

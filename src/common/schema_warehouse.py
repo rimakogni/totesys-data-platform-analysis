@@ -145,7 +145,7 @@ def create_table(table_name :str = None):
             "dim_design": {"design_id": True},
             "dim_currency": {"currency_id": True},
             "dim_transaction": {"transaction_id": True},
-            "dim_payment_type": {"datpayment_type_ide_id": True},
+            "dim_payment_type": {"payment_type_id": True},
             "dim_counterparty": {"counterparty_id": True},
             "fact_purchase_order": {"purchase_record_id": "purchase_order_id"},
             "fact_payment": {"payment_record_id": "payment_id"},

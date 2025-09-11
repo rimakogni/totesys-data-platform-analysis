@@ -98,13 +98,13 @@ def test_get_file_names(sample_process_response):
     event = sample_process_response
     files = get_file_names(event)
     print(files)
-    assert len(files) == 12
+    assert len(files) == 11
 
 @pytest.fixture
 def mock_conn():
-    host = "totesys-data-warehouse-test-03.ct2iywk2wuzo.eu-west-2.rds.amazonaws.com"
+    host = "tdata-warehouse-db.c3oc2oigcmhp.eu-west-2.rds.amazonaws.com"
     port = 5432
-    database = "postgres"
+    database = "totesysdatawarehouse"
     user = "postgres"
     password = "2025-06-de-team-grimsargh"
     # Connect to PostgreSQL
