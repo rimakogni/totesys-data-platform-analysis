@@ -95,15 +95,21 @@ def build_insert_query(table_name: str, actual_primary_key: str, prim_key: str, 
     else:
         df_cols = list(df.columns)
     
+    # get columns names to be inserted to
+    insert_cols = []
+    for col in df_cols:
+        if col in expected_cols:
+            insert_cols.append(col)
+
+    # get values for each according to the columns
     rows = []
     for _, row in df.iterrows():
         values_list = []
-        insert_cols = []
-        for col in df_cols:
-            if col in expected_cols:
-                formatted_val = format_value_for_sql(col, row[col])
-                values_list.append(formatted_val)
-                insert_cols.append(col)
+        # for col in df_cols:
+        #     if col in expected_cols:
+        for col in insert_cols:
+            formatted_val = format_value_for_sql(col, row[col])
+            values_list.append(formatted_val)      
 
         row_str = f"({', '.join(values_list)})"
         rows.append(row_str)
@@ -127,8 +133,20 @@ def update_table(conn, table_name: str, df: pd.DataFrame, primary_key: dict = {}
         logger.info(f"[INFOR] the table: {table_name}'s primary key is: {prim_key}")
 
         # Format primary keys for SQL
-        if pd.api.types.is_datetime64_any_dtype(df[prim_key]) or "date" in prim_key.lower():
-            primary_keys_values = tuple(df[prim_key].dt.strftime('%Y-%m-%d'))
+        # if pd.api.types.is_datetime64_any_dtype(df[prim_key]) or "date" in prim_key.lower():
+        #     primary_keys_values = tuple(df[prim_key].dt.strftime('%Y-%m-%d'))
+        #     primary_keys_values_sql = "(" + ", ".join(f"'{v}'" for v in primary_keys_values) + ")"
+        # else:
+        #     primary_keys_values = tuple(df[prim_key].tolist())
+        #     primary_keys_values_sql = str(primary_keys_values)
+        if 'date' in prim_key:
+            primary_keys_values = []
+            for i, val in enumerate(df[prim_key]):
+                val = format_value_for_sql(prim_key, val)
+                #df[prim_key][i] = val
+                df.loc[i, prim_key] = val
+                primary_keys_values.append(val)
+            primary_keys_values = tuple(primary_keys_values)
             primary_keys_values_sql = "(" + ", ".join(f"'{v}'" for v in primary_keys_values) + ")"
         else:
             primary_keys_values = tuple(df[prim_key].tolist())
@@ -153,8 +171,10 @@ def update_table(conn, table_name: str, df: pd.DataFrame, primary_key: dict = {}
         
         # Insert remaining rows
         remaining_idx = [v for v in primary_keys_values if v not in indx]
+        print(f"indx: {indx} vs primary_keys_values: {primary_keys_values}, remaining_idx: {remaining_idx}")
         if remaining_idx:
             df_to_insert = df[df[prim_key].isin(remaining_idx)].copy()
+
             logger.info(f"[INFOR] Start to Insert {table_name} for non_insert_prim_key: {prim_key} actual_primary_key: {actual_primary_key}")
             sql_insert = build_insert_query(table_name, non_insert_prim_key, actual_primary_key, df_to_insert)
             logger.info(f"[INFOR] INSERT SQL: {sql_insert}")
