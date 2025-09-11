@@ -3,7 +3,7 @@ import logging
 import os
 import numbers
 import numpy as np
-
+import re
 from src.common.utils import get_data_to_dict
 from src.common.schema_warehouse import create_table
 from datetime import date, time, datetime
@@ -22,6 +22,19 @@ def execute_sql(conn, sql):
     cursor.close()
     return result
 
+def get_designed_table_columns(table_name):
+    table_sql = create_table(table_name)["ddl"]
+    columns_part = re.search(r"\((.*)\)", table_sql, re.S).group(1)
+
+    columns = []
+    for line in columns_part.splitlines():
+        line = line.strip().rstrip(",")  # remove spaces + trailing commas
+        if not line or line.upper().startswith("FOREIGN KEY"):  
+            continue  # skip empty lines & foreign key constraints
+        col_name = line.split()[0]  # first token = column name
+        columns.append(col_name)
+    return columns
+
 def build_update_query(table_name: str, primary_key: str, primary_index, actual_primary_key, row_data: dict) -> str:
     # filter out None values and the primary key (we don't want to update the primary key)
     logger.info(f"[INFOR] the table: {table_name} drop columns:{primary_key}, {actual_primary_key}")
@@ -31,26 +44,27 @@ def build_update_query(table_name: str, primary_key: str, primary_index, actual_
         exclude_columns = [primary_key]
     
     update_data = {k: v for k, v in row_data.items() if k not in exclude_columns}
-
+    expected_cols = get_designed_table_columns(table_name)
     # build SET clause
     set_clauses = []
     for column, value in update_data.items():
-        if value is None:
-            set_clauses.append(f"{column} = NULL")
-        elif isinstance(value, (bool, np.bool_)):
-            set_clauses.append(f"{column} = {'TRUE' if value else 'FALSE'}")
-        elif isinstance(value, (numbers.Number)):
-            if isinstance(value, float):
-                value = format(value, '.2f')
-            set_clauses.append(f"{column} = {value}")
-        elif isinstance(value, (date, time, datetime)):
-            set_clauses.append(f"{column} = '{value}'")
-        else:
-            # Escape single quotes in string values
-            if value.lower() == "true" or value.lower() == "false":
-                value = value.upper()
-            escaped_value = str(value).replace("'", "''")
-            set_clauses.append(f"{column} = '{escaped_value}'")
+        if column in expected_cols:
+            if value is None:
+                set_clauses.append(f"{column} = NULL")
+            elif isinstance(value, (bool, np.bool_)):
+                set_clauses.append(f"{column} = {'TRUE' if value else 'FALSE'}")
+            elif isinstance(value, (numbers.Number)):
+                if isinstance(value, float):
+                    value = format(value, '.2f')
+                set_clauses.append(f"{column} = {value}")
+            elif isinstance(value, (date, time, datetime)):
+                set_clauses.append(f"{column} = '{value}'")
+            else:
+                # Escape single quotes in string values
+                if value.lower() == "true" or value.lower() == "false":
+                    value = value.upper()
+                escaped_value = str(value).replace("'", "''")
+                set_clauses.append(f"{column} = '{escaped_value}'")
     
     # build WHERE clause
     if isinstance(primary_index, (numbers.Number, bool)):
@@ -66,6 +80,7 @@ def build_update_query(table_name: str, primary_key: str, primary_index, actual_
 
 def build_insert_query(table_name: str, actual_primary_key: str, prim_key :str,df: pd.DataFrame) -> str:
     cols = list(df.columns)
+    expected_cols = get_designed_table_columns(table_name)
     if isinstance(prim_key, str):
         insert_cols = [k for k in cols if k != actual_primary_key]
         #df = df.drop(actual_primary_key, axis=1, inplace=True)
@@ -77,30 +92,30 @@ def build_insert_query(table_name: str, actual_primary_key: str, prim_key :str,d
     for _, row in df.iterrows():
         values = []
         for col in insert_cols:
-            value = row[col]
-            # Handle different data types
-            
-            if pd.isna(value):
-                values.append('NULL')
-            elif isinstance(value, (bool, np.bool_)):
-                values.append('TRUE' if value else 'FALSE')
-            elif isinstance(value, int):
-                values.append(str(value))
-            elif isinstance(value, float):
-                values.append(format(value, '.2f'))
-            elif isinstance(value, str):
-                if value.lower() == "true" or value.lower() == "false":
-                    value = value.upper()
-                escaped_value = value.replace("'", "''")
-                values.append(f"'{escaped_value}'")
-            elif isinstance(value, pd.Timestamp):
+            if col in expected_cols:
+                value = row[col]
+                # Handle different data types
                 
-                values.append(f"'{value.strftime('%Y-%m-%d')}'")
-            else: 
-                # Fallback: convert to string, escape single quotes, and quote
-                
-                escaped_value = str(value).replace("'", "''")
-                values.append(f"'{escaped_value}'")
+                if pd.isna(value):
+                    values.append('NULL')
+                elif isinstance(value, (bool, np.bool_)):
+                    values.append('TRUE' if value else 'FALSE')
+                elif isinstance(value, int):
+                    values.append(str(value))
+                elif isinstance(value, float):
+                    values.append(format(value, '.2f'))
+                elif isinstance(value, str):
+                    if value.lower() == "true" or value.lower() == "false":
+                        value = value.upper()
+                    escaped_value = value.replace("'", "''")
+                    values.append(f"'{escaped_value}'")
+                elif isinstance(value, pd.Timestamp):
+                    
+                    values.append(f"'{value.strftime('%Y-%m-%d')}'")
+                else: 
+                    # Fallback: convert to string, escape single quotes, and quote
+                    escaped_value = str(value).replace("'", "''")
+                    values.append(f"'{escaped_value}'")
         rows.append(f"({', '.join(values)})")
     rows_str = ", ".join(rows)
     query = f"INSERT INTO {table_name} {insert_cols_str} VALUES {rows_str};"
