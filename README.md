@@ -168,7 +168,7 @@ Configure the following variables (in the Lambdas or a local `.env`):
 - `terraform_process/` — **processing** stack (Process Lambda + Step Functions + wiring).
 - `terraform_warehouse/` — **configuring** stack (Warehouse Lambda + Update Step Functions + RDS Database).
 
-Note: terraform/ contains the complete building blocks; terraform_ingest/, terraform_process/, terraform_warehouse/ are for each step
+> Note: terraform/ contains the complete building blocks; terraform_ingest/, terraform_process/, terraform_warehouse/ are for each step
 
 ## Getting Started
 
