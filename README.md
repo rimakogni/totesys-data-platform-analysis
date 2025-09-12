@@ -11,8 +11,8 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 ## Requirement
 ![Requirement Diagram](diagram/Design_Architecture.png)
 
-input database architecture: [here](https://dbdiagram.io/d/6332fecf7b3d2034ffcaaa92)
-required architecture: [here](https://dbdiagram.io/d/63a19c5399cb1f3b55a27eca)
+- input database architecture: [here](https://dbdiagram.io/d/6332fecf7b3d2034ffcaaa92)
+- required architecture: [here](https://dbdiagram.io/d/63a19c5399cb1f3b55a27eca)
 
 ## Design
 ![ToteSys Service Processing Diagram](diagram/ToteSys_service_diagram.png)
