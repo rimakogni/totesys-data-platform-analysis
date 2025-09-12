@@ -33,7 +33,7 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
  - The schema is defined centrally in a schema.py file.
  - Automatically adapts to new tables and relationships when the schema is updated, requiring no manual code changes to ingest new table structures.
    
- **Configuration/Warehouse Zone - Consitency & Idempotent**
+ **Configuration/Warehouse Zone - Consistency & Idempotent**
  - Automatically creates new tables in the data warehouse if they do not exist.
  - Updates existing tables and inserts new data based on delta detection.
  - Ensures schema consistency and idempotent operations - prevent duplicates and support retries.
@@ -246,25 +246,55 @@ Store database credentials in **AWS Secrets Manager** and reference them via env
 ### 5) Deploy infrastructure (Terraform)
 ```bash
 # 1) INGEST: package and deploy
+# 1.1) Preparation:
+# 1.1.1) manually create a bucket in s3 & replace backend "s3": bucket = "totesys-data-platform-ingest"
+# 1.1.2) in vars.tf give an unique s3 bucket name for storing ingest data (default = "totesys-raw")
+# 1.1.3) in s3.tf give an unique name for storing ingest-lambda ("totesys-lambda-deployments") and the lambda_layer ("totesys-lambda-deployment-dependencies") zips
+# 1.1.4) create a secret in secret manager for the given input data source
+# 1.2) Packaging:
 cd terraform_ingest
 chmod +x ./ingest_lambda_lib.sh
 ./ingest_lambda_lib.sh        # creates lambda_layer.zip and ingest_lambda_package.zip
+# 1.3) Deployment:
 terraform init
 terraform apply -auto-approve
 cd -
 
 # 2) PROCESS: package and deploy
+# 2.1) Preparation:
+# 2.1.1) manually create a bucket in s3 & replace backend "s3": bucket = "totesys-data-platform-process"
+# 2.1.2) in vars.tf give an unique s3 bucket name for storing processed data (default = "totesys-process")
+# 2.1.3) in vars.tf ensure s3 bucket name for retrieving ingest data (default = "totesys-raw")
+# 2.1.4) in s3.tf give an unique name for storing process-lambda ("totesys-lambda-deployments-process") and the lambda_layer ("totesys-lambda-deployment-dependencies-process") zips
+# 2.2) Packaging:
 cd terraform_process
 chmod +x ./process_lambda_lib.sh
 ./process_lambda_lib.sh       # creates lambda_layer.zip and process_lambda_package.zip
+# 2.3) Deployment:
 terraform init
 terraform apply -auto-approve
 cd -
 
 # 3) WAREHOUSE: package and deploy
+# 3.1) Preparation:
+# 3.1.1) manually create a bucket in s3 & replace backend "s3": bucket = "totesys-data-platform-warehouse"
+# 3.1.2) navigate to AWS Console Step-Function and take a copy of arn from the step function created in step2 and replace the import id in main.tf (id = "arn:aws:states:eu-west-2:******:stateMachine:totesys-step-function") - this will allow terraform to update the step-function by adding the warehouse lambda function
+# 3.1.3) create a secret in secret manager (default = "warehouse_secret"), like:
+"""
+{"engine":"postgres",
+"host":"data-warehouse-db.********.eu-west-2.rds.amazonaws.com",
+"user":"postgres",
+"password": <provide your own password>,
+"database":"totesysdatawarehouse",
+"port":"5432"}
+"""
+# 3.1.4) in vars.tf ensure s3 bucket name for retrieving process data (default = "totesys-process")
+# 3.1.5) in s3.tf give an unique name for storing warehouse-lambda ("totesys-lambda-deployments-warehouse") and the lambda_layer ("totesys-lambda-deployment-dependencies-warehouse") zips
+# 3.2) Packaging:
 cd terraform_warehouse
 chmod +x ./warehouse_lambda_lib.sh
 ./warehouse_lambda_lib.sh     # creates lambda_layer.zip and warehouse_lambda_package.zip (as per your script)
+# 3.3) Deployment:
 terraform init
 terraform apply -auto-approve
 cd -
