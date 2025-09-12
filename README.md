@@ -27,6 +27,7 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 **Ingestion Zone - Delta Data Only:**
 - Only new or updated files are ingested, avoiding full reprocessing of historical data.
 - Ensures optimized resource usage and reduced processing time.
+- Incremental ingestion with markers in DynamoDB
   
 **Process Zone - Expandable Schema:**
 - The schema is defined centrally in a schema.py file.
@@ -35,7 +36,7 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 **Configuration/Warehouse Zone:**
 - Automatically creates new tables in the data warehouse if they do not exist.
 - Updates existing tables and inserts new data based on delta detection.
-- Ensures schema consistency and idempotent operations.
+- Ensures schema consistency and idempotent operations - prevent duplicates and support retries.
 
 ### Event-Driven, Scalable Orchestration
 **Step Function Pipeline:**
