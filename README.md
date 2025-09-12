@@ -21,9 +21,11 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 **Ingestion Zone - Delta Data Only:**
 - Only new or updated files are ingested, avoiding full reprocessing of historical data.
 - Ensures optimized resource usage and reduced processing time.
+  
 **Process Zone - Expandable Schema:**
 - The schema is defined centrally in a schema.py file.
 - Automatically adapts to new tables and relationships when the schema is updated, requiring no manual code changes to ingest new table structures.
+  
 **Configuration/Warehouse Zone:**
 - Automatically creates new tables in the data warehouse if they do not exist.
 - Updates existing tables and inserts new data based on delta detection.
@@ -33,6 +35,7 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 **Step Function Pipeline:**
 - A single AWS Step Function orchestrates the entire pipeline: Ingestion → Processing → Configuration.
 - Step is triggered via EventBridge on a 20-minute schedule, with the option to enable/disable the trigger dynamically.
+
 **Update-Aware Execution:**
 - Each execution only processes new or modified data, ensuring scalability and efficiency.
 
@@ -42,6 +45,7 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
   - Number of new/updated records processed.
   - Data source paths or identifiers.
 - Enables manual retrieval and reprocessing of specific data slices if needed.
+  
 **Comprehensive Logging:**
 - Detailed logs per Lambda and support function allow:
   - End-to-end traceability via AWS CloudWatch.
