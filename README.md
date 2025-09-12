@@ -17,11 +17,6 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 totesys-data-platform-analysis/
 ├── src/
 │   ├── common/
-│   │   ├── __pycache__/
-│   │   │   ├── __init__.cpython-313.pyc
-│   │   │   ├── read_s3.cpython-313.pyc
-│   │   │   ├── secrets.cpython-313.pyc
-│   │   │   └── upload_s3.cpython-313.pyc
 │   │   ├── json/
 │   │   │   └── currency_names.json
 │   │   ├── __init__.py
@@ -43,16 +38,8 @@ totesys-data-platform-analysis/
 │   │   └── utils.py
 │   ├── ingest_lambda/
 │   │   ├── app.py
-│   │   ├── ingest_dimension_tables_lambda.py
-│   │   ├── ingest_load_sales_order_lambda.py
-│   │   ├── ingest_payment_lambda.py
-│   │   └── ingest_purchase_order_lambda.py
 │   ├── transform_lambda/
-│   │   ├── __pycache__/
-│   │   │   └── app.cpython-313.pyc
 │   │   ├── app.py
-│   │   ├── test.py
-│   │   └── transform-lambda.py
 │   └── warehouse_lambda/
 │       └── app.py
 ├── terraform/
@@ -75,9 +62,7 @@ totesys-data-platform-analysis/
 │   ├── eventbridge.tf
 │   ├── iam.tf
 │   ├── ingest_lambda_lib.sh
-│   ├── ingest_lambda_package.zip
 │   ├── lambda.tf
-│   ├── lambda_layer.zip
 │   ├── main.tf
 │   ├── s3.tf
 │   ├── secrets.tf
@@ -87,27 +72,28 @@ totesys-data-platform-analysis/
 │   ├── eventbridge.tf
 │   ├── iam.tf
 │   ├── lambda.tf
-│   ├── lambda_layer.zip
 │   ├── main.tf
 │   ├── process_lambda_lib.sh
-│   ├── process_lambda_package.zip
 │   ├── s3.tf
 │   ├── step_function.tf
 │   └── vars.tf
+├── terraform_warehouse/
+│   ├── db.tf
+│   ├── iam.tf
+│   ├── lambda.tf
+│   ├── main.tf
+│   ├── warehouse_lambda_lib.sh
+│   ├── s3.tf
+│   ├── secrets.tf
+│   ├── step_function.tf
+│   ├── vpc.tf
+│   └── vars.tf
 ├── tests/
-│   ├── __pycache__/
-│   │   ├── test_process_app.cpython-313-pytest-8.4.1.pyc
-│   │   ├── test_read_s3.cpython-313-pytest-8.4.1.pyc
-│   │   └── test_upload_s3.cpython-313-pytest-8.4.1.pyc
 │   ├── test_con_dt_warehouse.py
 │   ├── test_filter_dates.py
-│   ├── test_ingest.py
 │   ├── test_ingest_payment_lambda.py
-│   ├── test_load_data.py
 │   ├── test_load_payment.py
 │   ├── test_load_purchase_order.py
-│   ├── test_load_sales_order.py
-│   ├── test_load_transaction.py
 │   ├── test_marker.py
 │   ├── test_process_app.py
 │   ├── test_read_s3.py
@@ -115,7 +101,9 @@ totesys-data-platform-analysis/
 │   ├── test_transform.py
 │   ├── test_update_table.py
 │   └── test_upload_s3.py
+├── visualisation.ipynb
 ├── README.md
+├── Makefile
 ├── requirements-lambda.txt
 └── requirements.txt
 ```
