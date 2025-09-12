@@ -164,8 +164,11 @@ Configure the following variables (in the Lambdas or a local `.env`):
 ## Terraform Layout
 
 - `terraform/` — **shared base**: S3 (raw/processed), DynamoDB (markers), IAM roles/policies, CloudWatch Logs/Alarms, SNS, dependency layer, EventBridge rules, and S3 notifications → Transform.
-- `terraform_ingest/` — **ingestion** stack (specific Lambdas + related permissions/resources).
-- `terraform_process/` — **processing** stack (Transform + Step Functions + wiring).
+- `terraform_ingest/` — **ingestion** stack (Ingest Lambdas + related permissions/resources + DynamoBD (markers) + Eventbridge).
+- `terraform_process/` — **processing** stack (Process Lambda + Step Functions + wiring).
+- `terraform_warehouse/` — **configuring** stack (Warehouse Lambda + Update Step Functions + RDS Database).
+
+Note: terraform/ contains the complete building blocks; terraform_ingest/, terraform_process/, terraform_warehouse/ are for each step
 
 ## Getting Started
 
