@@ -297,6 +297,7 @@ chmod +x ./warehouse_lambda_lib.sh
 # 3.3) Deployment:
 terraform init
 terraform apply -auto-approve
+# 3.4) first time run requires to replace the host in the scecret by the arn provided by the newly created RDS Database
 cd -
 ```
 
