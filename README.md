@@ -33,27 +33,27 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 - The schema is defined centrally in a schema.py file.
 - Automatically adapts to new tables and relationships when the schema is updated, requiring no manual code changes to ingest new table structures.
   
-**Configuration/Warehouse Zone:**
+**Configuration/Warehouse Zone - Consitency & Idempotent**
 - Automatically creates new tables in the data warehouse if they do not exist.
 - Updates existing tables and inserts new data based on delta detection.
 - Ensures schema consistency and idempotent operations - prevent duplicates and support retries.
 
 ### Event-Driven, Scalable Orchestration
-**Step Function Pipeline:**
+**Step Function Pipeline - Event Schedule & Pipeline**
 - A single AWS Step Function orchestrates the entire pipeline: Ingestion → Processing → Configuration.
 - Step is triggered via EventBridge on a 20-minute schedule, with the option to enable/disable the trigger dynamically.
 
-**Update-Aware Execution:**
+**Update-Aware Execution - Scalability & Efficiency**
 - Each execution only processes new or modified data, ensuring scalability and efficiency.
 
 ### Logging, Observability, and Manual Control
-**Structured Lambda Outputs:**
+**Structured Lambda Outputs - Structured & Easy for Tracking & Reprocessing**
 - Each Lambda function returns structured metadata, including:
   - Number of new/updated records processed.
   - Data source paths or identifiers.
 - Enables manual retrieval and reprocessing of specific data slices if needed.
   
-**Comprehensive Logging:**
+**Comprehensive Logging - Tracking Process History & Debugging**
 - Detailed logs per Lambda and support function allow:
   - End-to-end traceability via AWS CloudWatch.
   - Easy debugging and root cause analysis.
