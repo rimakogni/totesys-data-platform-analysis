@@ -11,6 +11,43 @@ Extract, Transform, and Load data from a prepared source into an AWS data lake a
 ## Design
 ![ToteSys Service Processing Diagram](diagram/ToteSys_service_diagram.png)
 
+## Design Features:
+ ### Secure and Modular Setup
+- **Secure Database Connection:** Database credentials and connection strings are securely stored and managed using AWS Secrets Manager. Retrieval is handled at runtime, ensuring no sensitive data is hardcoded or exposed.
+
+- **Terraform-Driven Modular Deployment:** Infrastructure-as-code (IaC) via Terraform supports the ability to independently reset or redeploy each zone (Ingestion, Processing, Configuration) without affecting the entire pipeline.
+
+### Incremental and Efficient Data Handling
+**Ingestion Zone - Delta Data Only:**
+- Only new or updated files are ingested, avoiding full reprocessing of historical data.
+- Ensures optimized resource usage and reduced processing time.
+**Process Zone - Expandable Schema:**
+- The schema is defined centrally in a schema.py file.
+- Automatically adapts to new tables and relationships when the schema is updated, requiring no manual code changes to ingest new table structures.
+**Configuration/Warehouse Zone:**
+- Automatically creates new tables in the data warehouse if they do not exist.
+- Updates existing tables and inserts new data based on delta detection.
+- Ensures schema consistency and idempotent operations.
+
+### Event-Driven, Scalable Orchestration
+**Step Function Pipeline:**
+- A single AWS Step Function orchestrates the entire pipeline: Ingestion → Processing → Configuration.
+- Step is triggered via EventBridge on a 20-minute schedule, with the option to enable/disable the trigger dynamically.
+**Update-Aware Execution:**
+- Each execution only processes new or modified data, ensuring scalability and efficiency.
+
+### Logging, Observability, and Manual Control
+**Structured Lambda Outputs:**
+- Each Lambda function returns structured metadata, including:
+  - Number of new/updated records processed.
+  - Data source paths or identifiers.
+- Enables manual retrieval and reprocessing of specific data slices if needed.
+**Comprehensive Logging:**
+- Detailed logs per Lambda and support function allow:
+  - End-to-end traceability via AWS CloudWatch.
+  - Easy debugging and root cause analysis.
+  - Historical process audit for compliance and validation.
+
 ## Repository Structure
 
 ```text
